@@ -1,0 +1,3034 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Word Explorer 🌍</title>
+<style>
+  :root {
+    --c-bg-1: #ffeef8;
+    --c-bg-2: #e0f4ff;
+    --c-bg-3: #fff7dc;
+    --c-primary: #6c5ce7;
+    --c-primary-dark: #4834d4;
+    --c-accent: #ff7675;
+    --c-success: #00b894;
+    --c-warning: #fdcb6e;
+    --c-error: #e74c3c;
+    --c-text: #2d3436;
+    --c-muted: #95a5a6;
+    --c-card: #ffffff;
+    --shadow-sm: 0 2px 6px rgba(0,0,0,0.08);
+    --shadow-md: 0 6px 18px rgba(0,0,0,0.12);
+    --shadow-lg: 0 14px 38px rgba(0,0,0,0.18);
+    --radius: 22px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: 'Nunito', 'Comic Sans MS', system-ui, -apple-system, Segoe UI, sans-serif;
+    color: var(--c-text);
+    background: linear-gradient(135deg, var(--c-bg-1) 0%, var(--c-bg-2) 50%, var(--c-bg-3) 100%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  #app {
+    min-height: 100vh;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+    position: relative;
+  }
+
+  /* --- Topbar --- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    gap: 16px;
+  }
+  .logo {
+    font-size: 28px;
+    font-weight: 900;
+    background: linear-gradient(90deg, var(--c-primary), var(--c-accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: -0.5px;
+  }
+  .streak {
+    background: white;
+    border-radius: 999px;
+    padding: 10px 18px;
+    box-shadow: var(--shadow-sm);
+    font-weight: 800;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .streak .flame { font-size: 22px; }
+
+  /* --- Generic Buttons --- */
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: inherit;
+    font-weight: 700;
+  }
+  .btn {
+    padding: 14px 28px;
+    border-radius: 999px;
+    font-size: 18px;
+    font-weight: 800;
+    background: var(--c-primary);
+    color: white;
+    box-shadow: 0 6px 0 var(--c-primary-dark), var(--shadow-md);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+  }
+  .btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 3px 0 var(--c-primary-dark), var(--shadow-sm);
+  }
+  .btn.secondary {
+    background: white;
+    color: var(--c-primary);
+    box-shadow: 0 6px 0 #d0d0e0, var(--shadow-sm);
+  }
+  .btn.secondary:active { box-shadow: 0 3px 0 #d0d0e0; }
+  .btn.success { background: var(--c-success); box-shadow: 0 6px 0 #008c6f, var(--shadow-md); }
+  .btn.success:active { box-shadow: 0 3px 0 #008c6f; }
+  .btn.accent { background: var(--c-accent); box-shadow: 0 6px 0 #c44d4c, var(--shadow-md); }
+  .btn.accent:active { box-shadow: 0 3px 0 #c44d4c; }
+
+  .back-btn {
+    background: white;
+    border-radius: 999px;
+    padding: 10px 16px;
+    box-shadow: var(--shadow-sm);
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  /* --- World Map --- */
+  .screen-title {
+    text-align: center;
+    font-size: 32px;
+    font-weight: 900;
+    margin: 8px 0 24px;
+  }
+  .screen-subtitle {
+    text-align: center;
+    font-size: 17px;
+    color: var(--c-muted);
+    margin-bottom: 28px;
+  }
+
+  .world-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 22px;
+  }
+  .world-card {
+    background: var(--c-card);
+    border-radius: var(--radius);
+    padding: 28px 22px;
+    box-shadow: var(--shadow-md);
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .world-card:not(.locked):hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+  .world-card.locked {
+    background: #f0f0f5;
+    color: var(--c-muted);
+    cursor: not-allowed;
+    filter: grayscale(0.6);
+  }
+  .world-card.completed::after {
+    content: '⭐';
+    position: absolute;
+    top: 14px; right: 16px;
+    font-size: 28px;
+    animation: bounce 1.4s ease-in-out infinite;
+  }
+  .world-emoji {
+    font-size: 78px;
+    line-height: 1;
+    margin-bottom: 14px;
+  }
+  .world-name {
+    font-size: 24px;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+  .world-meta {
+    font-size: 14px;
+    color: var(--c-muted);
+    margin-bottom: 14px;
+  }
+  .progress-bar {
+    height: 12px;
+    background: #ebebf3;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 12px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--c-warning), var(--c-success));
+    border-radius: 999px;
+    transition: width 0.5s ease;
+  }
+  .lock-icon { font-size: 36px; margin-top: 8px; }
+
+  /* --- World Menu --- */
+  .world-menu {
+    text-align: center;
+  }
+  .world-menu .hero-emoji {
+    font-size: 100px;
+    margin: 10px 0;
+  }
+  .mode-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px;
+    margin-top: 30px;
+  }
+  .mode-card {
+    background: var(--c-card);
+    border-radius: var(--radius);
+    padding: 24px 18px;
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+    transition: transform 0.15s ease;
+    text-align: center;
+  }
+  .mode-card:hover { transform: translateY(-3px); }
+  .mode-card .mode-icon { font-size: 56px; margin-bottom: 10px; }
+  .mode-card .mode-title { font-size: 20px; font-weight: 900; margin-bottom: 6px; }
+  .mode-card .mode-stars { font-size: 22px; letter-spacing: 4px; margin-top: 8px; }
+  .mode-card .mode-desc { font-size: 14px; color: var(--c-muted); }
+
+  /* --- Learning Mode (Flashcards) --- */
+  .flashcard-wrap {
+    perspective: 1200px;
+    max-width: 480px;
+    margin: 20px auto;
+  }
+  .flashcard {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    transition: transform 0.6s cubic-bezier(0.4, 0.0, 0.2, 1);
+    transform-style: preserve-3d;
+    cursor: pointer;
+  }
+  .flashcard.flipped { transform: rotateY(180deg); }
+  .flashcard-face {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    background: white;
+    box-shadow: var(--shadow-lg);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    text-align: center;
+  }
+  .flashcard-face.back {
+    transform: rotateY(180deg);
+    background: linear-gradient(135deg, #ffe4ec, #e5f3ff);
+  }
+  .flash-emoji { font-size: 140px; margin-bottom: 10px; line-height: 1; }
+  .flash-word { font-size: 44px; font-weight: 900; color: var(--c-primary); }
+  .flash-translation { font-size: 40px; font-weight: 900; color: var(--c-accent); }
+  .flash-hint { margin-top: 18px; color: var(--c-muted); font-size: 14px; }
+
+  .speech-btn {
+    margin-top: 18px;
+    background: var(--c-warning);
+    border-radius: 999px;
+    padding: 12px 22px;
+    font-size: 18px;
+    font-weight: 800;
+    box-shadow: 0 4px 0 #d6a946;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .flash-controls {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 26px;
+    flex-wrap: wrap;
+  }
+  .flash-progress {
+    text-align: center;
+    margin-top: 18px;
+    font-weight: 800;
+    color: var(--c-muted);
+  }
+
+  /* --- Match It --- */
+  .match-board {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .match-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    margin-top: 20px;
+  }
+  @media (max-width: 540px) {
+    .match-columns { gap: 14px; }
+  }
+  .match-col-title {
+    text-align: center;
+    font-weight: 900;
+    margin-bottom: 14px;
+    color: var(--c-muted);
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .match-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .match-item {
+    background: white;
+    border-radius: 18px;
+    padding: 18px 14px;
+    box-shadow: var(--shadow-md);
+    text-align: center;
+    font-size: 22px;
+    font-weight: 800;
+    min-height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+    touch-action: none;
+  }
+  .match-item.word { color: var(--c-primary); }
+  .match-item.target { font-size: 52px; }
+  .match-item.dragging {
+    transform: scale(1.05);
+    box-shadow: var(--shadow-lg);
+    z-index: 100;
+    position: relative;
+  }
+  .match-item.drag-over {
+    background: #f6f1ff;
+    transform: scale(1.04);
+    outline: 3px dashed var(--c-primary);
+    outline-offset: -6px;
+  }
+  .match-item.correct {
+    background: #d4f5e9;
+    color: var(--c-success);
+    animation: pop 0.4s ease;
+    pointer-events: none;
+  }
+  .match-item.correct::after {
+    content: ' ✓';
+    color: var(--c-success);
+    font-weight: 900;
+  }
+  .match-item.matched-target {
+    background: #d4f5e9;
+    pointer-events: none;
+  }
+  .match-item.wrong-shake {
+    animation: shake 0.4s ease;
+    background: #ffe1e0;
+  }
+  .match-status {
+    text-align: center;
+    margin-top: 22px;
+    font-weight: 800;
+    font-size: 16px;
+    color: var(--c-muted);
+  }
+
+  /* --- Quiz It --- */
+  .quiz-board {
+    max-width: 600px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .quiz-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 30px 20px;
+    box-shadow: var(--shadow-md);
+    margin-bottom: 24px;
+  }
+  .quiz-emoji { font-size: 110px; margin-bottom: 6px; line-height: 1; }
+  .quiz-word { font-size: 36px; font-weight: 900; color: var(--c-primary); }
+  .quiz-options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 480px) {
+    .quiz-options { grid-template-columns: 1fr; }
+  }
+  .quiz-option {
+    background: white;
+    border-radius: 16px;
+    padding: 18px 12px;
+    box-shadow: var(--shadow-md);
+    font-size: 19px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.2s ease;
+  }
+  .quiz-option:active { transform: scale(0.97); }
+  .quiz-option.correct { background: #d4f5e9; color: var(--c-success); animation: pop 0.4s ease; }
+  .quiz-option.wrong { background: #ffe1e0; color: var(--c-error); animation: shake 0.4s ease; }
+  .quiz-option.disabled { pointer-events: none; opacity: 0.7; }
+
+  .quiz-progress {
+    background: #ebebf3;
+    height: 10px;
+    border-radius: 999px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .quiz-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--c-primary), var(--c-accent));
+    transition: width 0.3s ease;
+  }
+  .quiz-meta {
+    color: var(--c-muted);
+    margin-bottom: 12px;
+    font-weight: 700;
+  }
+
+  /* --- Result Screen --- */
+  .result-screen {
+    text-align: center;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .result-stars {
+    font-size: 76px;
+    letter-spacing: 10px;
+    margin: 10px 0 18px;
+    line-height: 1;
+  }
+  .result-stars .star { display: inline-block; animation: starPop 0.5s ease backwards; }
+  .result-stars .star:nth-child(1) { animation-delay: 0.1s; }
+  .result-stars .star:nth-child(2) { animation-delay: 0.4s; }
+  .result-stars .star:nth-child(3) { animation-delay: 0.7s; }
+  .result-stars .star.empty { filter: grayscale(1); opacity: 0.3; animation: none; }
+  .result-msg { font-size: 22px; font-weight: 900; margin-bottom: 12px; }
+  .result-stats { color: var(--c-muted); margin-bottom: 24px; font-size: 16px; }
+  .result-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* --- Badge Modal --- */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(45, 52, 54, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+    animation: fadeIn 0.3s ease;
+    backdrop-filter: blur(4px);
+  }
+  .modal {
+    background: white;
+    border-radius: var(--radius);
+    padding: 36px 28px;
+    text-align: center;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: var(--shadow-lg);
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .badge {
+    font-size: 120px;
+    margin-bottom: 14px;
+    animation: badgeSpin 1.2s ease;
+    display: inline-block;
+  }
+  .modal h2 {
+    font-size: 28px;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--c-primary), var(--c-accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .modal p { color: var(--c-text); margin-bottom: 22px; font-size: 17px; }
+
+  /* --- Confetti --- */
+  .confetti-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* --- Animations --- */
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+  @keyframes starPop {
+    0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+    60% { transform: scale(1.3) rotate(20deg); }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes popIn {
+    from { transform: scale(0.3); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  @keyframes badgeSpin {
+    0% { transform: rotate(0) scale(0); }
+    60% { transform: rotate(360deg) scale(1.2); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+
+  /* --- Tabs --- */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    background: rgba(255,255,255,0.5);
+    padding: 6px;
+    border-radius: 999px;
+    margin: 0 auto 28px;
+    width: fit-content;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+  }
+  .tab {
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--c-muted);
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: var(--c-primary);
+    color: white;
+    box-shadow: 0 4px 12px rgba(108, 92, 231, 0.4);
+  }
+
+  /* --- Badge Gallery --- */
+  .badge-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 16px;
+  }
+  .badge-card {
+    background: white;
+    border-radius: 18px;
+    padding: 18px 12px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    position: relative;
+    cursor: help;
+  }
+  .badge-card.earned {
+    background: linear-gradient(135deg, #fff8d0, #ffe4ec);
+    box-shadow: var(--shadow-md);
+  }
+  .badge-card.earned:hover { transform: translateY(-4px); }
+  .badge-card.locked { filter: grayscale(0.9); opacity: 0.55; }
+  .badge-card .b-emoji { font-size: 54px; line-height: 1; margin-bottom: 8px; }
+  .badge-card.locked .b-emoji { filter: blur(2px); }
+  .badge-card .b-name { font-weight: 900; font-size: 14px; margin-bottom: 4px; }
+  .badge-card .b-desc { font-size: 11px; color: var(--c-muted); line-height: 1.3; }
+  .badge-card .b-questionmark {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -85%);
+    font-size: 40px;
+    font-weight: 900;
+    color: var(--c-muted);
+    text-shadow: 0 2px 6px white;
+  }
+  .badge-section-title {
+    font-size: 18px;
+    font-weight: 900;
+    margin: 24px 0 14px;
+    color: var(--c-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* --- Progress Dashboard --- */
+  .dash-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .dash-card {
+    background: white;
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: var(--shadow-md);
+    text-align: center;
+  }
+  .dash-card .label { font-size: 13px; color: var(--c-muted); font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .dash-card .value { font-size: 30px; font-weight: 900; color: var(--c-primary); }
+  .dash-card .sub { font-size: 13px; color: var(--c-muted); margin-top: 4px; }
+
+  .ring-wrap { display: flex; justify-content: center; align-items: center; }
+  .ring-svg { width: 140px; height: 140px; transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: #ebebf3; stroke-width: 12; }
+  .ring-fg { fill: none; stroke: url(#ringGrad); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 0.8s ease; }
+  .ring-label {
+    position: absolute;
+    text-align: center;
+    font-weight: 900;
+  }
+  .ring-container {
+    position: relative;
+    width: 140px;
+    height: 140px;
+    margin: 0 auto;
+  }
+  .ring-container .ring-label-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  .ring-container .ring-label-inner .big { font-size: 24px; font-weight: 900; color: var(--c-primary); }
+  .ring-container .ring-label-inner .sm { font-size: 11px; color: var(--c-muted); font-weight: 800; }
+
+  /* --- World Table --- */
+  .world-table {
+    background: white;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+    margin-bottom: 28px;
+  }
+  .world-row {
+    display: grid;
+    grid-template-columns: 50px 1fr 90px 110px;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid #f0f0f5;
+    font-size: 15px;
+  }
+  .world-row:last-child { border-bottom: none; }
+  .world-row.header {
+    background: #f6f6fa;
+    font-weight: 900;
+    font-size: 12px;
+    color: var(--c-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .world-row .name-cell { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+  .world-row .pct-cell { font-weight: 800; color: var(--c-primary); }
+  .world-row .stars-cell { letter-spacing: 2px; font-size: 14px; }
+  .world-row .progress-mini {
+    height: 8px;
+    background: #ebebf3;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 4px;
+    width: 100%;
+  }
+  .world-row .progress-mini-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--c-warning), var(--c-success));
+    border-radius: 99px;
+  }
+  @media (max-width: 560px) {
+    .world-row { grid-template-columns: 40px 1fr 70px; font-size: 13px; }
+    .world-row .stars-cell { display: none; }
+  }
+
+  /* --- Vocab Inventory --- */
+  .vocab-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+    justify-content: center;
+  }
+  .vocab-chip {
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: white;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.1s ease, background 0.2s ease;
+  }
+  .vocab-chip.active {
+    background: var(--c-primary);
+    color: white;
+  }
+  .vocab-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .vocab-card {
+    background: white;
+    border-radius: 14px;
+    padding: 12px 10px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.1s ease;
+  }
+  .vocab-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .vocab-card .v-emoji { font-size: 36px; line-height: 1; margin-bottom: 6px; }
+  .vocab-card .v-en { font-weight: 900; color: var(--c-primary); font-size: 15px; }
+  .vocab-card .v-de { color: var(--c-muted); font-size: 13px; }
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--c-muted);
+    background: white;
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .empty-state .empty-emoji { font-size: 60px; margin-bottom: 12px; }
+
+  /* --- Level-Badge in Topbar --- */
+  .level-badge {
+    background: linear-gradient(135deg, var(--c-primary), var(--c-accent));
+    color: white;
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-weight: 900;
+    box-shadow: var(--shadow-sm);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+  }
+
+  /* --- Ebenen-Selector --- */
+  .level-tabs {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .level-tab {
+    background: white;
+    border-radius: 16px;
+    padding: 12px 18px;
+    box-shadow: var(--shadow-sm);
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--c-muted);
+    transition: all 0.2s ease;
+    text-align: center;
+    min-width: 110px;
+  }
+  .level-tab.active {
+    background: linear-gradient(135deg, var(--c-primary), var(--c-accent));
+    color: white;
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+  .level-tab.locked {
+    opacity: 0.4;
+    cursor: not-allowed;
+    filter: grayscale(0.5);
+  }
+  .level-tab .lvl-emoji { font-size: 22px; display: block; margin-bottom: 2px; }
+  .level-tab .lvl-name { display: block; font-size: 13px; }
+  .level-tab .lvl-sub { display: block; font-size: 10px; opacity: 0.8; font-weight: 700; margin-top: 2px; }
+
+  /* --- Masterquiz-Karte --- */
+  .masterquiz-card {
+    background: linear-gradient(135deg, #ffe4ec, #fff8d0);
+    border-radius: var(--radius);
+    padding: 28px 22px;
+    box-shadow: var(--shadow-md);
+    text-align: center;
+    margin-top: 22px;
+    border: 3px dashed var(--c-warning);
+    position: relative;
+  }
+  .masterquiz-card.locked {
+    background: #f0f0f5;
+    color: var(--c-muted);
+    border-color: #ccc;
+    filter: grayscale(0.5);
+  }
+  .masterquiz-card.passed { border-color: var(--c-success); background: linear-gradient(135deg, #d4f5e9, #fff8d0); }
+  .masterquiz-card .mq-emoji { font-size: 64px; margin-bottom: 10px; }
+  .masterquiz-card .mq-title { font-size: 22px; font-weight: 900; margin-bottom: 6px; }
+  .masterquiz-card .mq-desc { font-size: 14px; color: var(--c-muted); margin-bottom: 14px; }
+  .masterquiz-card .mq-best {
+    background: white;
+    border-radius: 999px;
+    padding: 6px 16px;
+    display: inline-block;
+    font-weight: 800;
+    font-size: 14px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .masterquiz-card .mq-passed-badge {
+    position: absolute;
+    top: 14px; right: 16px;
+    font-size: 28px;
+  }
+
+  /* --- Locked level-4 placeholder --- */
+  .level4-placeholder {
+    background: linear-gradient(135deg, #fff0d0, #ffe0e0);
+    border-radius: var(--radius);
+    padding: 30px 22px;
+    text-align: center;
+    box-shadow: var(--shadow-md);
+    border: 3px dashed #d4a64a;
+    margin-top: 22px;
+    opacity: 0.85;
+  }
+  .level4-placeholder .l4-emoji { font-size: 80px; line-height: 1; }
+  .level4-placeholder .l4-title { font-size: 22px; font-weight: 900; margin: 10px 0 6px; }
+  .level4-placeholder .l4-text { color: var(--c-muted); font-size: 15px; }
+
+  /* --- Übergangs-Banner --- */
+  .level-up-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(6px);
+    animation: fadeIn 0.4s ease;
+  }
+  .level-up-banner {
+    background: linear-gradient(135deg, #6c5ce7, #ff7675);
+    color: white;
+    border-radius: var(--radius);
+    padding: 50px 40px;
+    text-align: center;
+    max-width: 440px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    animation: levelUpIn 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .level-up-banner .lu-emoji { font-size: 100px; margin-bottom: 14px; animation: spin 1.5s ease; display: inline-block; }
+  .level-up-banner h2 { font-size: 32px; margin-bottom: 8px; }
+  .level-up-banner p { font-size: 18px; margin-bottom: 20px; opacity: 0.95; }
+
+  @keyframes levelUpIn {
+    0% { transform: scale(0.3) translateY(40px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  @keyframes spin {
+    0% { transform: rotate(0deg) scale(0); }
+    50% { transform: rotate(360deg) scale(1.3); }
+    100% { transform: rotate(720deg) scale(1); }
+  }
+
+  /* --- Masterquiz-Result-Banner --- */
+  .mq-result-banner {
+    background: linear-gradient(135deg, var(--c-success), #74b9ff);
+    color: white;
+    border-radius: var(--radius);
+    padding: 16px 22px;
+    margin: 16px auto 22px;
+    max-width: 460px;
+    font-weight: 900;
+    font-size: 18px;
+    text-align: center;
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* small mobile tweaks */
+  @media (max-width: 480px) {
+    #app { padding: 16px 14px 50px; }
+    .screen-title { font-size: 26px; }
+    .flash-emoji { font-size: 110px; }
+    .flash-word, .flash-translation { font-size: 36px; }
+    .quiz-emoji { font-size: 90px; }
+    .quiz-word { font-size: 30px; }
+    .tab { padding: 8px 14px; font-size: 13px; }
+    .level-tab { min-width: 80px; padding: 10px 12px; }
+    .level-up-banner { padding: 36px 24px; }
+    .level-up-banner h2 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<canvas id="confetti" class="confetti-canvas" hidden></canvas>
+
+<script>
+/* =========================================================
+   Word Explorer
+   ========================================================= */
+
+const WORLDS = [
+  {
+    id: 'animals',
+    name: 'Animals',
+    nameDe: 'Tiere',
+    emoji: '🐾',
+    color: '#ff7675',
+    words: [
+      { en: 'cat',      de: 'Katze',    emoji: '🐱' },
+      { en: 'dog',      de: 'Hund',     emoji: '🐶' },
+      { en: 'bird',     de: 'Vogel',    emoji: '🐦' },
+      { en: 'fish',     de: 'Fisch',    emoji: '🐟' },
+      { en: 'horse',    de: 'Pferd',    emoji: '🐴' },
+      { en: 'rabbit',   de: 'Hase',     emoji: '🐰' },
+      { en: 'elephant', de: 'Elefant',  emoji: '🐘' },
+      { en: 'lion',     de: 'Löwe',     emoji: '🦁' },
+      { en: 'frog',     de: 'Frosch',   emoji: '🐸' },
+      { en: 'snake',    de: 'Schlange', emoji: '🐍' },
+    ],
+  },
+  {
+    id: 'food',
+    name: 'Food',
+    nameDe: 'Essen',
+    emoji: '🍕',
+    color: '#fdcb6e',
+    words: [
+      { en: 'apple',  de: 'Apfel',  emoji: '🍎' },
+      { en: 'banana', de: 'Banane', emoji: '🍌' },
+      { en: 'bread',  de: 'Brot',   emoji: '🍞' },
+      { en: 'cheese', de: 'Käse',   emoji: '🧀' },
+      { en: 'egg',    de: 'Ei',     emoji: '🥚' },
+      { en: 'milk',   de: 'Milch',  emoji: '🥛' },
+      { en: 'pizza',  de: 'Pizza',  emoji: '🍕' },
+      { en: 'rice',   de: 'Reis',   emoji: '🍚' },
+      { en: 'soup',   de: 'Suppe',  emoji: '🍲' },
+      { en: 'water',  de: 'Wasser', emoji: '💧' },
+    ],
+  },
+  {
+    id: 'school',
+    name: 'School',
+    nameDe: 'Schule',
+    emoji: '🎒',
+    color: '#6c5ce7',
+    words: [
+      { en: 'book',     de: 'Buch',         emoji: '📚' },
+      { en: 'pen',      de: 'Stift',        emoji: '🖊️' },
+      { en: 'ruler',    de: 'Lineal',       emoji: '📏' },
+      { en: 'bag',      de: 'Schultasche',  emoji: '🎒' },
+      { en: 'desk',     de: 'Pult',         emoji: '🗒️' },
+      { en: 'chair',    de: 'Stuhl',        emoji: '💺' },
+      { en: 'board',    de: 'Tafel',        emoji: '🪧' },
+      { en: 'eraser',   de: 'Radiergummi',  emoji: '🧽' },
+      { en: 'scissors', de: 'Schere',       emoji: '✂️' },
+      { en: 'glue',     de: 'Leim',         emoji: '🧴' },
+    ],
+  },
+  {
+    id: 'home',
+    name: 'Home',
+    nameDe: 'Zuhause',
+    emoji: '🏠',
+    color: '#a29bfe',
+    words: [
+      { en: 'sofa',     de: 'Sofa',    emoji: '🛋️' },
+      { en: 'shelf',    de: 'Regal',   emoji: '🗄️' },
+      { en: 'wardrobe', de: 'Schrank', emoji: '🚪' },
+      { en: 'table',    de: 'Tisch',   emoji: '🍽️' },
+      { en: 'chair',    de: 'Stuhl',   emoji: '💺' },
+      { en: 'bed',      de: 'Bett',    emoji: '🛏️' },
+      { en: 'lamp',     de: 'Lampe',   emoji: '💡' },
+      { en: 'mirror',   de: 'Spiegel', emoji: '🪞' },
+      { en: 'curtain',  de: 'Vorhang', emoji: '🪟' },
+      { en: 'carpet',   de: 'Teppich', emoji: '🟫' },
+    ],
+  },
+  {
+    id: 'soccer',
+    name: 'Soccer',
+    nameDe: 'Fussball',
+    emoji: '⚽',
+    color: '#74b9ff',
+    words: [
+      { en: 'goal',     de: 'Tor',           emoji: '🥅' },
+      { en: 'ball',     de: 'Ball',          emoji: '⚽' },
+      { en: 'player',   de: 'Spieler',       emoji: '🏃' },
+      { en: 'referee',  de: 'Schiedsrichter',emoji: '🧑‍⚖️' },
+      { en: 'team',     de: 'Mannschaft',    emoji: '👥' },
+      { en: 'coach',    de: 'Trainer',       emoji: '🧑‍🏫' },
+      { en: 'stadium',  de: 'Stadion',       emoji: '🏟️' },
+      { en: 'penalty',  de: 'Elfmeter',      emoji: '🎯' },
+      { en: 'offside',  de: 'Abseits',       emoji: '🚩' },
+      { en: 'champion', de: 'Meister',       emoji: '🏆' },
+    ],
+  },
+  {
+    id: 'sports',
+    name: 'Sports',
+    nameDe: 'Sport',
+    emoji: '🏅',
+    color: '#ff9ff3',
+    words: [
+      { en: 'swimming',   de: 'Schwimmen',  emoji: '🏊' },
+      { en: 'running',    de: 'Laufen',     emoji: '🏃' },
+      { en: 'cycling',    de: 'Radfahren',  emoji: '🚴' },
+      { en: 'tennis',     de: 'Tennis',     emoji: '🎾' },
+      { en: 'basketball', de: 'Basketball', emoji: '🏀' },
+      { en: 'gymnastics', de: 'Turnen',     emoji: '🤸' },
+      { en: 'skiing',     de: 'Skifahren',  emoji: '⛷️' },
+      { en: 'climbing',   de: 'Klettern',   emoji: '🧗' },
+      { en: 'volleyball', de: 'Volleyball', emoji: '🏐' },
+      { en: 'boxing',     de: 'Boxen',      emoji: '🥊' },
+    ],
+  },
+  {
+    id: 'objects',
+    name: 'Objects',
+    nameDe: 'Gegenstände',
+    emoji: '🍴',
+    color: '#55efc4',
+    words: [
+      { en: 'fork',     de: 'Gabel',       emoji: '🍴' },
+      { en: 'knife',    de: 'Messer',      emoji: '🔪' },
+      { en: 'spoon',    de: 'Löffel',      emoji: '🥄' },
+      { en: 'plate',    de: 'Teller',      emoji: '🍽️' },
+      { en: 'cup',      de: 'Tasse',       emoji: '☕' },
+      { en: 'glass',    de: 'Glas',        emoji: '🥃' },
+      { en: 'key',      de: 'Schlüssel',   emoji: '🔑' },
+      { en: 'umbrella', de: 'Regenschirm', emoji: '☔' },
+      { en: 'clock',    de: 'Uhr',         emoji: '🕐' },
+      { en: 'candle',   de: 'Kerze',       emoji: '🕯️' },
+    ],
+  },
+  {
+    id: 'clothes',
+    name: 'Clothes',
+    nameDe: 'Kleidung',
+    emoji: '👕',
+    color: '#fab1a0',
+    words: [
+      { en: 'trousers', de: 'Hose',        emoji: '👖' },
+      { en: 'shirt',    de: 'Hemd',        emoji: '👔' },
+      { en: 'sweater',  de: 'Pullover',    emoji: '🧶' },
+      { en: 'shoes',    de: 'Schuhe',      emoji: '👟' },
+      { en: 'jacket',   de: 'Jacke',       emoji: '🧥' },
+      { en: 'dress',    de: 'Kleid',       emoji: '👗' },
+      { en: 'socks',    de: 'Socken',      emoji: '🧦' },
+      { en: 'hat',      de: 'Mütze',       emoji: '🧢' },
+      { en: 'scarf',    de: 'Schal',       emoji: '🧣' },
+      { en: 'gloves',   de: 'Handschuhe',  emoji: '🧤' },
+    ],
+  },
+  {
+    id: 'body',
+    name: 'Body',
+    nameDe: 'Körper',
+    emoji: '🫀',
+    color: '#e17055',
+    words: [
+      { en: 'nose',     de: 'Nase',     emoji: '👃' },
+      { en: 'mouth',    de: 'Mund',     emoji: '👄' },
+      { en: 'ear',      de: 'Ohr',      emoji: '👂' },
+      { en: 'eye',      de: 'Auge',     emoji: '👁️' },
+      { en: 'hair',     de: 'Haare',    emoji: '💇' },
+      { en: 'hand',     de: 'Hand',     emoji: '✋' },
+      { en: 'foot',     de: 'Fuss',     emoji: '🦶' },
+      { en: 'shoulder', de: 'Schulter', emoji: '💪' },
+      { en: 'knee',     de: 'Knie',     emoji: '🦵' },
+      { en: 'back',     de: 'Rücken',   emoji: '🚶' },
+    ],
+  },
+  {
+    id: 'drinks',
+    name: 'Drinks',
+    nameDe: 'Getränke',
+    emoji: '🥤',
+    color: '#0984e3',
+    words: [
+      { en: 'water',             de: 'Wasser',            emoji: '💧' },
+      { en: 'juice',             de: 'Saft',              emoji: '🧃' },
+      { en: 'coffee',            de: 'Kaffee',            emoji: '☕' },
+      { en: 'orange juice',      de: 'Orangensaft',       emoji: '🍊' },
+      { en: 'strawberry juice',  de: 'Erdbeersaft',       emoji: '🍓' },
+      { en: 'tea',               de: 'Tee',               emoji: '🍵' },
+      { en: 'milk',              de: 'Milch',             emoji: '🥛' },
+      { en: 'lemonade',          de: 'Limonade',          emoji: '🍋' },
+      { en: 'hot chocolate',     de: 'Heisse Schokolade', emoji: '🍫' },
+      { en: 'smoothie',          de: 'Smoothie',          emoji: '🥤' },
+    ],
+  },
+  {
+    id: 'sweets',
+    name: 'Sweets',
+    nameDe: 'Süssigkeiten',
+    emoji: '🍬',
+    color: '#fd79a8',
+    words: [
+      { en: 'ice cream',   de: 'Eis',         emoji: '🍦' },
+      { en: 'chocolate',   de: 'Schokolade',  emoji: '🍫' },
+      { en: 'cake',        de: 'Kuchen',      emoji: '🍰' },
+      { en: 'cookie',      de: 'Keks',        emoji: '🍪' },
+      { en: 'candy',       de: 'Bonbon',      emoji: '🍬' },
+      { en: 'lollipop',    de: 'Lolli',       emoji: '🍭' },
+      { en: 'gummy bears', de: 'Gummibären',  emoji: '🐻' },
+      { en: 'waffle',      de: 'Waffel',      emoji: '🧇' },
+      { en: 'pudding',     de: 'Pudding',     emoji: '🍮' },
+      { en: 'brownie',     de: 'Brownie',     emoji: '🟫' },
+    ],
+  },
+  {
+    id: 'days',
+    name: 'Days',
+    nameDe: 'Tage',
+    emoji: '📅',
+    color: '#feca57',
+    words: [
+      { en: 'Monday',    de: 'Montag',     emoji: '1️⃣' },
+      { en: 'Tuesday',   de: 'Dienstag',   emoji: '2️⃣' },
+      { en: 'Wednesday', de: 'Mittwoch',   emoji: '3️⃣' },
+      { en: 'Thursday',  de: 'Donnerstag', emoji: '4️⃣' },
+      { en: 'Friday',    de: 'Freitag',    emoji: '5️⃣' },
+      { en: 'Saturday',  de: 'Samstag',    emoji: '6️⃣' },
+      { en: 'Sunday',    de: 'Sonntag',    emoji: '7️⃣' },
+      { en: 'today',     de: 'Heute',      emoji: '📅' },
+      { en: 'tomorrow',  de: 'Morgen',     emoji: '➡️' },
+      { en: 'yesterday', de: 'Gestern',    emoji: '⬅️' },
+    ],
+  },
+  {
+    id: 'travel',
+    name: 'Travel',
+    nameDe: 'Reisen',
+    emoji: '✈️',
+    color: '#48dbfb',
+    words: [
+      { en: 'sun',       de: 'Sonne',     emoji: '☀️' },
+      { en: 'sea',       de: 'Meer',      emoji: '🌊' },
+      { en: 'beach',     de: 'Strand',    emoji: '🏖️' },
+      { en: 'mountain',  de: 'Berg',      emoji: '⛰️' },
+      { en: 'hotel',     de: 'Hotel',     emoji: '🏨' },
+      { en: 'suitcase',  de: 'Koffer',    emoji: '🧳' },
+      { en: 'passport',  de: 'Pass',      emoji: '🛂' },
+      { en: 'airplane',  de: 'Flugzeug',  emoji: '✈️' },
+      { en: 'map',       de: 'Karte',     emoji: '🗺️' },
+      { en: 'souvenir',  de: 'Souvenir',  emoji: '🎁' },
+    ],
+  },
+  {
+    id: 'countries',
+    name: 'Countries',
+    nameDe: 'Länder',
+    emoji: '🌍',
+    color: '#1dd1a1',
+    words: [
+      { en: 'Germany',     de: 'Deutschland', emoji: '🇩🇪' },
+      { en: 'Switzerland', de: 'Schweiz',     emoji: '🇨🇭' },
+      { en: 'Austria',     de: 'Österreich',  emoji: '🇦🇹' },
+      { en: 'France',      de: 'Frankreich',  emoji: '🇫🇷' },
+      { en: 'Italy',       de: 'Italien',     emoji: '🇮🇹' },
+      { en: 'Spain',       de: 'Spanien',     emoji: '🇪🇸' },
+      { en: 'England',     de: 'England',     emoji: '🏴󠁧󠁢󠁥󠁮󠁧󠁿' },
+      { en: 'USA',         de: 'USA',         emoji: '🇺🇸' },
+      { en: 'Japan',       de: 'Japan',       emoji: '🇯🇵' },
+      { en: 'Brazil',      de: 'Brasilien',   emoji: '🇧🇷' },
+    ],
+  },
+
+  /* ===== EBENE 2 — 14 Welten ===== */
+  {
+    id: 'animals_e2', level: 2,
+    name: 'Animals II', nameDe: 'Tiere II', emoji: '🐾', color: '#ff7675',
+    words: [
+      { en: 'tiger',     de: 'Tiger',    emoji: '🐯' },
+      { en: 'bear',      de: 'Bär',      emoji: '🐻' },
+      { en: 'wolf',      de: 'Wolf',     emoji: '🐺' },
+      { en: 'fox',       de: 'Fuchs',    emoji: '🦊' },
+      { en: 'deer',      de: 'Hirsch',   emoji: '🦌' },
+      { en: 'owl',       de: 'Eule',     emoji: '🦉' },
+      { en: 'penguin',   de: 'Pinguin',  emoji: '🐧' },
+      { en: 'dolphin',   de: 'Delfin',   emoji: '🐬' },
+      { en: 'crocodile', de: 'Krokodil', emoji: '🐊' },
+      { en: 'parrot',    de: 'Papagei',  emoji: '🦜' },
+    ],
+  },
+  {
+    id: 'food_e2', level: 2,
+    name: 'Food II', nameDe: 'Essen II', emoji: '🍕', color: '#fdcb6e',
+    words: [
+      { en: 'strawberry', de: 'Erdbeere',  emoji: '🍓' },
+      { en: 'grapes',     de: 'Trauben',   emoji: '🍇' },
+      { en: 'carrot',     de: 'Karotte',   emoji: '🥕' },
+      { en: 'potato',     de: 'Kartoffel', emoji: '🥔' },
+      { en: 'tomato',     de: 'Tomate',    emoji: '🍅' },
+      { en: 'salad',      de: 'Salat',     emoji: '🥗' },
+      { en: 'sandwich',   de: 'Sandwich',  emoji: '🥪' },
+      { en: 'pasta',      de: 'Nudeln',    emoji: '🍝' },
+      { en: 'corn',       de: 'Mais',      emoji: '🌽' },
+      { en: 'mushroom',   de: 'Pilz',      emoji: '🍄' },
+    ],
+  },
+  {
+    id: 'school_e2', level: 2,
+    name: 'School II', nameDe: 'Schule II', emoji: '🎒', color: '#6c5ce7',
+    words: [
+      { en: 'notebook',    de: 'Heft',       emoji: '📓' },
+      { en: 'pencil',      de: 'Bleistift',  emoji: '✏️' },
+      { en: 'calculator',  de: 'Rechner',    emoji: '🧮' },
+      { en: 'map',         de: 'Karte',      emoji: '🗺️' },
+      { en: 'globe',       de: 'Globus',     emoji: '🌐' },
+      { en: 'compass',     de: 'Zirkel',     emoji: '🧭' },
+      { en: 'highlighter', de: 'Textmarker', emoji: '🖍️' },
+      { en: 'folder',      de: 'Mappe',      emoji: '📁' },
+      { en: 'stapler',     de: 'Tacker',     emoji: '📎' },
+      { en: 'dictionary',  de: 'Wörterbuch', emoji: '📕' },
+    ],
+  },
+  {
+    id: 'home_e2', level: 2,
+    name: 'Home II', nameDe: 'Zuhause II', emoji: '🏠', color: '#a29bfe',
+    words: [
+      { en: 'window',   de: 'Fenster',    emoji: '🪟' },
+      { en: 'door',     de: 'Tür',        emoji: '🚪' },
+      { en: 'stairs',   de: 'Treppe',     emoji: '🪜' },
+      { en: 'ceiling',  de: 'Decke',      emoji: '🔝' },
+      { en: 'floor',    de: 'Boden',      emoji: '⬇️' },
+      { en: 'wall',     de: 'Wand',       emoji: '🧱' },
+      { en: 'kitchen',  de: 'Küche',      emoji: '🍳' },
+      { en: 'bathroom', de: 'Badezimmer', emoji: '🚿' },
+      { en: 'garage',   de: 'Garage',     emoji: '🏚️' },
+      { en: 'garden',   de: 'Garten',     emoji: '🌳' },
+    ],
+  },
+  {
+    id: 'soccer_e2', level: 2,
+    name: 'Soccer II', nameDe: 'Fussball II', emoji: '⚽', color: '#74b9ff',
+    words: [
+      { en: 'goalkeeper', de: 'Torwart',           emoji: '🧤' },
+      { en: 'defender',   de: 'Verteidiger',       emoji: '🛡️' },
+      { en: 'midfielder', de: 'Mittelfeldspieler', emoji: '⚽' },
+      { en: 'striker',    de: 'Stürmer',           emoji: '🎯' },
+      { en: 'corner',     de: 'Ecke',              emoji: '📐' },
+      { en: 'free kick',  de: 'Freistoss',         emoji: '🦵' },
+      { en: 'header',     de: 'Kopfball',          emoji: '🤕' },
+      { en: 'tackle',     de: 'Tackling',          emoji: '💥' },
+      { en: 'formation',  de: 'Formation',         emoji: '📋' },
+      { en: 'trophy',     de: 'Pokal',             emoji: '🏆' },
+    ],
+  },
+  {
+    id: 'sports_e2', level: 2,
+    name: 'Sports II', nameDe: 'Sport II', emoji: '🏅', color: '#ff9ff3',
+    words: [
+      { en: 'training',    de: 'Training',         emoji: '💪' },
+      { en: 'medal',       de: 'Medaille',         emoji: '🥇' },
+      { en: 'record',      de: 'Rekord',           emoji: '📊' },
+      { en: 'tournament',  de: 'Turnier',          emoji: '🏆' },
+      { en: 'athlete',     de: 'Athlet',           emoji: '🏃' },
+      { en: 'competition', de: 'Wettkampf',        emoji: '⚔️' },
+      { en: 'strength',    de: 'Stärke',           emoji: '🦾' },
+      { en: 'speed',       de: 'Geschwindigkeit',  emoji: '⚡' },
+      { en: 'team',        de: 'Team',             emoji: '👥' },
+      { en: 'victory',     de: 'Sieg',             emoji: '🎉' },
+    ],
+  },
+  {
+    id: 'objects_e2', level: 2,
+    name: 'Objects II', nameDe: 'Gegenstände II', emoji: '🍴', color: '#55efc4',
+    words: [
+      { en: 'bottle', de: 'Flasche',  emoji: '🍼' },
+      { en: 'bag',    de: 'Tasche',   emoji: '👜' },
+      { en: 'box',    de: 'Schachtel',emoji: '📦' },
+      { en: 'basket', de: 'Korb',     emoji: '🧺' },
+      { en: 'rope',   de: 'Seil',     emoji: '🪢' },
+      { en: 'nail',   de: 'Nagel',    emoji: '🔩' },
+      { en: 'brush',  de: 'Bürste',   emoji: '🪥' },
+      { en: 'mirror', de: 'Spiegel',  emoji: '🪞' },
+      { en: 'ladder', de: 'Leiter',   emoji: '🪜' },
+      { en: 'bucket', de: 'Eimer',    emoji: '🪣' },
+    ],
+  },
+  {
+    id: 'clothes_e2', level: 2,
+    name: 'Clothes II', nameDe: 'Kleidung II', emoji: '👕', color: '#fab1a0',
+    words: [
+      { en: 'boots',     de: 'Stiefel',     emoji: '🥾' },
+      { en: 'skirt',     de: 'Rock',        emoji: '👗' },
+      { en: 'shorts',    de: 'Shorts',      emoji: '🩳' },
+      { en: 'tie',       de: 'Krawatte',    emoji: '👔' },
+      { en: 'belt',      de: 'Gürtel',      emoji: '🎗️' },
+      { en: 'pyjamas',   de: 'Pyjama',      emoji: '🌙' },
+      { en: 'raincoat',  de: 'Regenmantel', emoji: '🧥' },
+      { en: 'swimsuit',  de: 'Badeanzug',   emoji: '👙' },
+      { en: 'cap',       de: 'Kappe',       emoji: '🧢' },
+      { en: 'uniform',   de: 'Uniform',     emoji: '🥋' },
+    ],
+  },
+  {
+    id: 'body_e2', level: 2,
+    name: 'Body II', nameDe: 'Körper II', emoji: '🫀', color: '#e17055',
+    words: [
+      { en: 'thumb',    de: 'Daumen',  emoji: '👍' },
+      { en: 'finger',   de: 'Finger',  emoji: '👆' },
+      { en: 'neck',     de: 'Hals',    emoji: '🦒' },
+      { en: 'chin',     de: 'Kinn',    emoji: '👶' },
+      { en: 'forehead', de: 'Stirn',   emoji: '🤔' },
+      { en: 'chest',    de: 'Brust',   emoji: '🫁' },
+      { en: 'stomach',  de: 'Bauch',   emoji: '🫃' },
+      { en: 'ankle',    de: 'Knöchel', emoji: '🦶' },
+      { en: 'elbow',    de: 'Ellbogen',emoji: '💪' },
+      { en: 'lip',      de: 'Lippe',   emoji: '💋' },
+    ],
+  },
+  {
+    id: 'drinks_e2', level: 2,
+    name: 'Drinks II', nameDe: 'Getränke II', emoji: '🥤', color: '#0984e3',
+    words: [
+      { en: 'milkshake',       de: 'Milchshake',     emoji: '🥤' },
+      { en: 'coconut water',   de: 'Kokoswasser',    emoji: '🥥' },
+      { en: 'iced tea',        de: 'Eistee',         emoji: '🧊' },
+      { en: 'sparkling water', de: 'Mineralwasser',  emoji: '💦' },
+      { en: 'apple juice',     de: 'Apfelsaft',      emoji: '🍎' },
+      { en: 'grape juice',     de: 'Traubensaft',    emoji: '🍇' },
+      { en: 'energy drink',    de: 'Energydrink',    emoji: '⚡' },
+      { en: 'cider',           de: 'Apfelwein',      emoji: '🍺' },
+      { en: 'ginger ale',      de: 'Ingwerlimonade', emoji: '🫚' },
+      { en: 'herbal tea',      de: 'Kräutertee',     emoji: '🌿' },
+    ],
+  },
+  {
+    id: 'sweets_e2', level: 2,
+    name: 'Sweets II', nameDe: 'Süssigkeiten II', emoji: '🍬', color: '#fd79a8',
+    words: [
+      { en: 'muffin',       de: 'Muffin',         emoji: '🧁' },
+      { en: 'donut',        de: 'Donut',          emoji: '🍩' },
+      { en: 'marshmallow',  de: 'Marshmallow',    emoji: '☁️' },
+      { en: 'toffee',       de: 'Toffee',         emoji: '🍯' },
+      { en: 'caramel',      de: 'Karamel',        emoji: '🟤' },
+      { en: 'cheesecake',   de: 'Käsekuchen',     emoji: '🍰' },
+      { en: 'cotton candy', de: 'Zuckerwatte',    emoji: '🌸' },
+      { en: 'fudge',        de: 'Fondant',        emoji: '🟫' },
+      { en: 'shortbread',   de: 'Mürbeteigkeks',  emoji: '🍪' },
+      { en: 'meringue',     de: 'Baiser',         emoji: '🤍' },
+    ],
+  },
+  {
+    id: 'days_e2', level: 2,
+    name: 'Days II', nameDe: 'Tage II', emoji: '📅', color: '#feca57',
+    words: [
+      { en: 'morning',   de: 'Morgen',     emoji: '🌅' },
+      { en: 'afternoon', de: 'Nachmittag', emoji: '🌤️' },
+      { en: 'evening',   de: 'Abend',      emoji: '🌆' },
+      { en: 'night',     de: 'Nacht',      emoji: '🌙' },
+      { en: 'week',      de: 'Woche',      emoji: '📅' },
+      { en: 'month',     de: 'Monat',      emoji: '🗓️' },
+      { en: 'year',      de: 'Jahr',       emoji: '🎊' },
+      { en: 'holiday',   de: 'Feiertag',   emoji: '🎈' },
+      { en: 'weekend',   de: 'Wochenende', emoji: '🛌' },
+      { en: 'birthday',  de: 'Geburtstag', emoji: '🎂' },
+    ],
+  },
+  {
+    id: 'travel_e2', level: 2,
+    name: 'Travel II', nameDe: 'Reisen II', emoji: '✈️', color: '#48dbfb',
+    words: [
+      { en: 'train',     de: 'Zug',       emoji: '🚂' },
+      { en: 'bus',       de: 'Bus',       emoji: '🚌' },
+      { en: 'ship',      de: 'Schiff',    emoji: '🚢' },
+      { en: 'bicycle',   de: 'Fahrrad',   emoji: '🚲' },
+      { en: 'ticket',    de: 'Ticket',    emoji: '🎫' },
+      { en: 'station',   de: 'Bahnhof',   emoji: '🚉' },
+      { en: 'airport',   de: 'Flughafen', emoji: '🛫' },
+      { en: 'luggage',   de: 'Gepäck',    emoji: '🧳' },
+      { en: 'camera',    de: 'Kamera',    emoji: '📷' },
+      { en: 'adventure', de: 'Abenteuer', emoji: '🗻' },
+    ],
+  },
+  {
+    id: 'countries_e2', level: 2,
+    name: 'Countries II', nameDe: 'Länder II', emoji: '🌍', color: '#1dd1a1',
+    words: [
+      { en: 'Portugal',    de: 'Portugal',    emoji: '🇵🇹' },
+      { en: 'Netherlands', de: 'Niederlande', emoji: '🇳🇱' },
+      { en: 'Poland',      de: 'Polen',       emoji: '🇵🇱' },
+      { en: 'Sweden',      de: 'Schweden',    emoji: '🇸🇪' },
+      { en: 'Norway',      de: 'Norwegen',    emoji: '🇳🇴' },
+      { en: 'Australia',   de: 'Australien',  emoji: '🇦🇺' },
+      { en: 'Canada',      de: 'Kanada',      emoji: '🇨🇦' },
+      { en: 'Mexico',      de: 'Mexiko',      emoji: '🇲🇽' },
+      { en: 'China',       de: 'China',       emoji: '🇨🇳' },
+      { en: 'India',       de: 'Indien',      emoji: '🇮🇳' },
+    ],
+  },
+
+  /* ===== EBENE 3 — 6 Verb-Welten ===== */
+  {
+    id: 'movement_e3', level: 3, isVerbs: true,
+    name: 'Movement', nameDe: 'Bewegung', emoji: '🏃', color: '#ff7675',
+    words: [
+      { en: 'run',   de: 'rennen',    emoji: '🏃' },
+      { en: 'jump',  de: 'springen',  emoji: '🦘' },
+      { en: 'swim',  de: 'schwimmen', emoji: '🏊' },
+      { en: 'fly',   de: 'fliegen',   emoji: '🕊️' },
+      { en: 'climb', de: 'klettern',  emoji: '🧗' },
+      { en: 'dance', de: 'tanzen',    emoji: '💃' },
+      { en: 'walk',  de: 'gehen',     emoji: '🚶' },
+      { en: 'crawl', de: 'krabbeln',  emoji: '🐛' },
+      { en: 'roll',  de: 'rollen',    emoji: '🎲' },
+      { en: 'fall',  de: 'fallen',    emoji: '🍂' },
+    ],
+  },
+  {
+    id: 'daily_e3', level: 3, isVerbs: true,
+    name: 'Daily', nameDe: 'Alltag', emoji: '🌅', color: '#fdcb6e',
+    words: [
+      { en: 'eat',     de: 'essen',     emoji: '🍴' },
+      { en: 'drink',   de: 'trinken',   emoji: '🥤' },
+      { en: 'sleep',   de: 'schlafen',  emoji: '😴' },
+      { en: 'wash',    de: 'waschen',   emoji: '🧼' },
+      { en: 'cook',    de: 'kochen',    emoji: '🍳' },
+      { en: 'clean',   de: 'putzen',    emoji: '🧹' },
+      { en: 'buy',     de: 'kaufen',    emoji: '🛒' },
+      { en: 'wake up', de: 'aufwachen', emoji: '⏰' },
+      { en: 'dress',   de: 'anziehen',  emoji: '👕' },
+      { en: 'brush',   de: 'bürsten',   emoji: '🪥' },
+    ],
+  },
+  {
+    id: 'school_verbs_e3', level: 3, isVerbs: true,
+    name: 'School Verbs', nameDe: 'Schule', emoji: '📚', color: '#6c5ce7',
+    words: [
+      { en: 'read',    de: 'lesen',         emoji: '📖' },
+      { en: 'write',   de: 'schreiben',     emoji: '✍️' },
+      { en: 'learn',   de: 'lernen',        emoji: '🧠' },
+      { en: 'draw',    de: 'zeichnen',      emoji: '🎨' },
+      { en: 'count',   de: 'zählen',        emoji: '🔢' },
+      { en: 'listen',  de: 'zuhören',       emoji: '👂' },
+      { en: 'ask',     de: 'fragen',        emoji: '❓' },
+      { en: 'answer',  de: 'antworten',     emoji: '💬' },
+      { en: 'present', de: 'präsentieren',  emoji: '📊' },
+      { en: 'study',   de: 'studieren',     emoji: '📓' },
+    ],
+  },
+  {
+    id: 'feelings_e3', level: 3, isVerbs: true,
+    name: 'Feelings', nameDe: 'Gefühle', emoji: '❤️', color: '#fd79a8',
+    words: [
+      { en: 'love',      de: 'lieben',   emoji: '❤️' },
+      { en: 'laugh',     de: 'lachen',   emoji: '😂' },
+      { en: 'cry',       de: 'weinen',   emoji: '😢' },
+      { en: 'smile',     de: 'lächeln',  emoji: '😊' },
+      { en: 'hug',       de: 'umarmen',  emoji: '🤗' },
+      { en: 'fear',      de: 'fürchten', emoji: '😱' },
+      { en: 'hope',      de: 'hoffen',   emoji: '🙏' },
+      { en: 'dream',     de: 'träumen',  emoji: '💭' },
+      { en: 'wish',      de: 'wünschen', emoji: '🌠' },
+      { en: 'celebrate', de: 'feiern',   emoji: '🎉' },
+    ],
+  },
+  {
+    id: 'sport_verbs_e3', level: 3, isVerbs: true,
+    name: 'Sport Verbs', nameDe: 'Sport-Verben', emoji: '⚽', color: '#74b9ff',
+    words: [
+      { en: 'kick',   de: 'kicken',       emoji: '🦵' },
+      { en: 'throw',  de: 'werfen',       emoji: '🤾' },
+      { en: 'catch',  de: 'fangen',       emoji: '🥎' },
+      { en: 'score',  de: 'treffen',      emoji: '🥅' },
+      { en: 'train',  de: 'trainieren',   emoji: '🏋️' },
+      { en: 'win',    de: 'gewinnen',     emoji: '🏆' },
+      { en: 'lose',   de: 'verlieren',    emoji: '😞' },
+      { en: 'race',   de: 'wettkämpfen',  emoji: '🏁' },
+      { en: 'tackle', de: 'angehen',      emoji: '🤼' },
+      { en: 'cheer',  de: 'anfeuern',     emoji: '📣' },
+    ],
+  },
+  {
+    id: 'crafts_e3', level: 3, isVerbs: true,
+    name: 'Crafts', nameDe: 'Handwerk', emoji: '🔨', color: '#a29bfe',
+    words: [
+      { en: 'build',   de: 'bauen',      emoji: '🏗️' },
+      { en: 'fix',     de: 'reparieren', emoji: '🔧' },
+      { en: 'paint',   de: 'anstreichen',emoji: '🖌️' },
+      { en: 'cut',     de: 'schneiden',  emoji: '✂️' },
+      { en: 'measure', de: 'messen',     emoji: '📏' },
+      { en: 'drill',   de: 'bohren',     emoji: '🪛' },
+      { en: 'hammer',  de: 'hämmern',    emoji: '🔨' },
+      { en: 'saw',     de: 'sägen',      emoji: '🪚' },
+      { en: 'glue',    de: 'kleben',     emoji: '🧴' },
+      { en: 'lift',    de: 'heben',      emoji: '🏋️‍♀️' },
+    ],
+  },
+];
+
+/* Default-Level für die ursprünglichen 14 Welten */
+WORLDS.forEach(w => { if (!w.level) w.level = 1; });
+
+const LEVELS = [
+  { num: 1, emoji: '⭐', name: 'Ebene 1', desc: 'Grundvokabeln' },
+  { num: 2, emoji: '🌟', name: 'Ebene 2', desc: 'Aufbauwortschatz' },
+  { num: 3, emoji: '💫', name: 'Ebene 3', desc: 'Verben' },
+  { num: 4, emoji: '🏆', name: 'Ebene 4', desc: 'Kommt bald!' },
+];
+
+const MASTERQUIZ_PASS = 23; // 23 von 25 Fragen richtig = bestanden
+const MASTERQUIZ_LENGTH = 25;
+
+/* =========================================================
+   Badges
+   ========================================================= */
+const WORLD_BADGE_NAMES = {
+  animals: 'Tierfreund',
+  food: 'Feinschmecker',
+  school: 'Schulprofi',
+  home: 'Heimexperte',
+  soccer: 'Fussballstar',
+  sports: 'Sportass',
+  objects: 'Alltagsheld',
+  clothes: 'Modekönig',
+  body: 'Körperkenner',
+  drinks: 'Getränkeguru',
+  sweets: 'Süssmaul',
+  days: 'Wochenmeister',
+  travel: 'Weltentdecker',
+  countries: 'Geograf',
+};
+
+const SPECIAL_BADGES = [
+  {
+    id: 'blitzstarter',
+    emoji: '⚡',
+    name: 'Blitzstarter',
+    desc: 'Erste Übung abgeschlossen',
+    check: () => Object.values(state.stars || {}).some(s => (s.match || 0) > 0 || (s.quiz || 0) > 0),
+  },
+  {
+    id: 'perfektionist',
+    emoji: '🎯',
+    name: 'Perfektionist',
+    desc: 'Eine Übung mit 3★ beim ersten Versuch',
+    check: () => Object.values(state.firstAttemptStars || {}).some(s => s.match === 3 || s.quiz === 3),
+  },
+  {
+    id: 'feuerstraehne',
+    emoji: '🔥',
+    name: 'Feuersträhne',
+    desc: '7-Tage-Streak erreicht',
+    check: () => (state.streak?.count || 0) >= 7,
+  },
+  {
+    id: 'diamant',
+    emoji: '💎',
+    name: 'Diamant-Lerner',
+    desc: 'Alle Ebene-1-Welten mit 3★ abgeschlossen',
+    check: () => worldsForLevel(1).every(w => isWorldCompleted(w.id)),
+  },
+  {
+    id: 'superstar',
+    emoji: '🌟',
+    name: 'Superstar',
+    desc: 'Alle Ebene-1-Welten mit mindestens 2★',
+    check: () => worldsForLevel(1).every(w => (state.stars?.[w.id]?.match || 0) >= 2 && (state.stars?.[w.id]?.quiz || 0) >= 2),
+  },
+  {
+    id: 'aufsteiger',
+    emoji: '📈',
+    name: 'Aufsteiger',
+    desc: 'Erstmals Ebene 2 betreten',
+    check: () => !!state.enteredLevels?.[2],
+  },
+  {
+    id: 'masterquiz1',
+    emoji: '🎓',
+    name: 'Masterquiz-Held',
+    desc: 'Masterquiz 1 bestanden',
+    check: () => isMasterquizPassed(1),
+  },
+  {
+    id: 'masterquiz2',
+    emoji: '🧠',
+    name: 'Doppelmeister',
+    desc: 'Masterquiz 2 bestanden',
+    check: () => isMasterquizPassed(2),
+  },
+  {
+    id: 'masterquiz3',
+    emoji: '🔡',
+    name: 'Verbkönig',
+    desc: 'Masterquiz 3 bestanden',
+    check: () => isMasterquizPassed(3),
+  },
+  {
+    id: 'wordexplorer',
+    emoji: '🏆',
+    name: 'Word Explorer',
+    desc: 'Ebene 3 vollständig abgeschlossen',
+    check: () => worldsForLevel(3).every(w => isWorldCompleted(w.id)),
+  },
+];
+
+/* =========================================================
+   State + Persistence
+   ========================================================= */
+const STORAGE_KEY = 'wordExplorer.v1';
+
+const defaultState = () => ({
+  stars: {}, // { worldId: { match: n, quiz: n } }
+  firstAttemptStars: {}, // { worldId: { match: stars|null, quiz: stars|null } }
+  earnedBadges: [], // array of badge ids (world ids + special ids)
+  streak: { count: 0, lastVisit: null },
+  masterquizBest: {}, // { 1: bestScore, 2: bestScore, 3: bestScore }
+  enteredLevels: {}, // { 2: true, 3: true } — wann erstmals betreten
+  highestSeenLevel: 1, // für Übergangs-Animation
+  lastSeenWelcome: false,
+});
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return { ...defaultState(), ...parsed };
+  } catch (e) {
+    return defaultState();
+  }
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+const state = loadState();
+
+// Streak update (daily first visit)
+(function updateStreak() {
+  const today = new Date().toISOString().slice(0, 10);
+  const last = state.streak.lastVisit;
+  if (last === today) return;
+  if (!last) {
+    state.streak.count = 1;
+  } else {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yISO = yesterday.toISOString().slice(0, 10);
+    state.streak.count = (last === yISO) ? state.streak.count + 1 : 1;
+  }
+  state.streak.lastVisit = today;
+  saveState();
+})();
+
+function getStars(worldId, exercise) {
+  return state.stars?.[worldId]?.[exercise] ?? 0;
+}
+function setStars(worldId, exercise, stars) {
+  if (!state.stars[worldId]) state.stars[worldId] = { match: 0, quiz: 0 };
+  const current = state.stars[worldId][exercise] || 0;
+  if (stars > current) state.stars[worldId][exercise] = stars;
+
+  // ersten Versuch festhalten (für Perfektionist-Abzeichen)
+  if (!state.firstAttemptStars) state.firstAttemptStars = {};
+  if (!state.firstAttemptStars[worldId]) state.firstAttemptStars[worldId] = { match: null, quiz: null };
+  if (state.firstAttemptStars[worldId][exercise] == null) {
+    state.firstAttemptStars[worldId][exercise] = stars;
+  }
+  saveState();
+}
+
+/* =========================================================
+   Badge-Logik
+   ========================================================= */
+function isBadgeEarned(badgeId) {
+  return (state.earnedBadges || []).includes(badgeId);
+}
+
+function checkAndAwardBadges() {
+  if (!state.earnedBadges) state.earnedBadges = [];
+  const newly = [];
+
+  // Welt-Abzeichen (nur Ebene 1 hat eigene Welt-Badges)
+  WORLDS.forEach(w => {
+    if ((w.level || 1) !== 1) return;
+    if (isWorldCompleted(w.id) && !isBadgeEarned(w.id)) {
+      state.earnedBadges.push(w.id);
+      newly.push({ kind: 'world', world: w });
+    }
+  });
+
+  // Spezial-Abzeichen
+  SPECIAL_BADGES.forEach(b => {
+    if (!isBadgeEarned(b.id) && b.check()) {
+      state.earnedBadges.push(b.id);
+      newly.push({ kind: 'special', badge: b });
+    }
+  });
+
+  if (newly.length) saveState();
+  return newly;
+}
+
+function totalLearnedWords() {
+  let count = 0;
+  WORLDS.forEach(w => {
+    const s = state.stars?.[w.id];
+    if (s && ((s.match || 0) > 0 || (s.quiz || 0) > 0)) count += w.words.length;
+  });
+  return count;
+}
+
+function totalWordsCount() {
+  return WORLDS.reduce((sum, w) => sum + w.words.length, 0);
+}
+
+function averageStars() {
+  let total = 0, n = 0;
+  WORLDS.forEach(w => {
+    const s = state.stars?.[w.id];
+    if (s) {
+      if (s.match) { total += s.match; n++; }
+      if (s.quiz)  { total += s.quiz;  n++; }
+    }
+  });
+  return n === 0 ? 0 : (total / n);
+}
+
+function totalBadgesCount() {
+  // Nur Ebene-1-Welten haben eigene Welt-Badges
+  return worldsForLevel(1).length + SPECIAL_BADGES.length;
+}
+function earnedBadgesCount() {
+  return (state.earnedBadges || []).length;
+}
+function isWorldCompleted(worldId) {
+  return getStars(worldId, 'match') === 3 && getStars(worldId, 'quiz') === 3;
+}
+function hasAtLeastOneStar(worldId) {
+  const s = state.stars?.[worldId];
+  return !!s && ((s.match || 0) >= 1 || (s.quiz || 0) >= 1);
+}
+function worldsForLevel(level) {
+  return WORLDS.filter(w => (w.level || 1) === level);
+}
+function isWorldUnlocked(worldIndex) {
+  const w = WORLDS[worldIndex];
+  const level = w.level || 1;
+  if (!isLevelUnlocked(level)) return false;
+  // Erste Welt einer Ebene ist immer freigeschaltet (sobald Ebene offen)
+  const worldsOfLevel = worldsForLevel(level);
+  const positionInLevel = worldsOfLevel.findIndex(x => x.id === w.id);
+  if (positionInLevel === 0) return true;
+  // Vorherige Welt der Ebene muss abgeschlossen sein
+  return isWorldCompleted(worldsOfLevel[positionInLevel - 1].id);
+}
+
+/* =========================================================
+   Ebenen-Logik
+   ========================================================= */
+function isLevelUnlocked(level) {
+  if (level === 1) return true;
+  if (level === 2) return isMasterquizPassed(1);
+  if (level === 3) return isMasterquizPassed(2);
+  if (level === 4) return isMasterquizPassed(3);
+  return false;
+}
+function isMasterquizUnlocked(level) {
+  // Masterquiz für Ebene N ist verfügbar, wenn alle Welten der Ebene N
+  // mind. einen Stern haben
+  const worlds = worldsForLevel(level);
+  if (worlds.length === 0) return false;
+  return worlds.every(w => hasAtLeastOneStar(w.id));
+}
+function isMasterquizPassed(level) {
+  return (state.masterquizBest?.[level] || 0) >= MASTERQUIZ_PASS;
+}
+function masterquizBest(level) {
+  return state.masterquizBest?.[level] || 0;
+}
+function currentLevel() {
+  // höchste freigeschaltete Ebene mit verfügbaren Welten (Ebene 4 = Platzhalter)
+  for (let lvl = 3; lvl >= 1; lvl--) {
+    if (isLevelUnlocked(lvl)) return lvl;
+  }
+  return 1;
+}
+function worldProgress(worldId) {
+  const s1 = getStars(worldId, 'match');
+  const s2 = getStars(worldId, 'quiz');
+  return Math.round(((s1 + s2) / 6) * 100);
+}
+
+/* =========================================================
+   Speech – englische Aussprache erzwingen
+   ========================================================= */
+let englishVoice = null;
+let voicesReady = false;
+
+function pickEnglishVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices || voices.length === 0) return null;
+
+  // Priorität: en-US > en-GB > beliebige en-*
+  const preferred = [
+    v => v.lang === 'en-US' && /^(Samantha|Alex|Karen|Daniel|Google US English)/i.test(v.name),
+    v => v.lang === 'en-US',
+    v => v.lang === 'en-GB',
+    v => /^en[-_]/i.test(v.lang),
+    v => /english/i.test(v.name),
+  ];
+  for (const test of preferred) {
+    const found = voices.find(test);
+    if (found) return found;
+  }
+  return null;
+}
+
+function initVoices() {
+  englishVoice = pickEnglishVoice();
+  voicesReady = !!englishVoice;
+}
+
+if ('speechSynthesis' in window) {
+  // Browser laden Stimmen asynchron — Event abwarten
+  window.speechSynthesis.onvoiceschanged = initVoices;
+  // Manche Browser haben Stimmen bereits beim Start
+  initVoices();
+  // Safari/iOS Workaround: getVoices() einmal aufrufen, um Initialisierung anzustossen
+  setTimeout(() => { if (!voicesReady) initVoices(); }, 100);
+  setTimeout(() => { if (!voicesReady) initVoices(); }, 500);
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+
+  // Sicherstellen, dass wir die aktuellste Stimme haben
+  if (!englishVoice) initVoices();
+
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'en-US';
+  if (englishVoice) utter.voice = englishVoice;
+  utter.rate = 0.85;
+  utter.pitch = 1.05;
+  window.speechSynthesis.speak(utter);
+}
+
+/* =========================================================
+   Utils
+   ========================================================= */
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const k in attrs) {
+    if (k === 'class') node.className = attrs[k];
+    else if (k === 'html') node.innerHTML = attrs[k];
+    else if (k.startsWith('on') && typeof attrs[k] === 'function') {
+      node.addEventListener(k.slice(2).toLowerCase(), attrs[k]);
+    } else if (k === 'dataset') {
+      for (const d in attrs[k]) node.dataset[d] = attrs[k][d];
+    } else if (attrs[k] !== false && attrs[k] != null) {
+      node.setAttribute(k, attrs[k]);
+    }
+  }
+  (Array.isArray(children) ? children : [children]).forEach(c => {
+    if (c == null || c === false) return;
+    node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  });
+  return node;
+}
+
+/* =========================================================
+   Router
+   ========================================================= */
+const app = document.getElementById('app');
+
+const route = {
+  current: { name: 'home' },
+  go(name, params = {}) {
+    this.current = { name, params };
+    render();
+  },
+};
+
+function render() {
+  app.innerHTML = '';
+  app.appendChild(renderTopbar());
+  switch (route.current.name) {
+    case 'home':           app.appendChild(renderHome()); break;
+    case 'world':          app.appendChild(renderWorld(route.current.params.worldIndex)); break;
+    case 'learn':          app.appendChild(renderLearn(route.current.params.worldIndex)); break;
+    case 'match':          app.appendChild(renderMatch(route.current.params.worldIndex)); break;
+    case 'quiz':           app.appendChild(renderQuiz(route.current.params.worldIndex)); break;
+    case 'result':         app.appendChild(renderResult(route.current.params)); break;
+    case 'masterquiz':     app.appendChild(renderMasterquiz(route.current.params.level)); break;
+    case 'masterquizDone': app.appendChild(renderMasterquizResult(route.current.params)); break;
+  }
+  // Übergangs-Animation falls neue Ebene erstmals erreicht
+  maybeShowLevelUp();
+}
+
+/* =========================================================
+   Topbar
+   ========================================================= */
+function renderTopbar() {
+  const bar = el('div', { class: 'topbar' });
+  bar.appendChild(el('div', { class: 'logo' }, '🌍 Word Explorer'));
+
+  const right = el('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end' });
+  const lvl = currentLevel();
+  const lvlInfo = LEVELS.find(l => l.num === lvl) || LEVELS[0];
+  right.appendChild(el('div', { class: 'level-badge' }, [
+    el('span', {}, lvlInfo.emoji),
+    el('span', {}, lvlInfo.name),
+  ]));
+  right.appendChild(el('div', { class: 'streak' }, [
+    el('span', { class: 'flame' }, '🔥'),
+    el('span', {}, `${state.streak.count} ${state.streak.count === 1 ? 'Tag' : 'Tage'}`),
+  ]));
+  bar.appendChild(right);
+  return bar;
+}
+
+/* =========================================================
+   Home — Tabs (Welten | Abzeichen | Fortschritt)
+   ========================================================= */
+let homeTab = 'worlds'; // 'worlds' | 'badges' | 'progress'
+
+function renderHome() {
+  // Aktuelle Ebene als "betreten" markieren (für Aufsteiger-Abzeichen)
+  if (selectedLevel === null) selectedLevel = currentLevel();
+  if (selectedLevel >= 2 && isLevelUnlocked(selectedLevel) && !state.enteredLevels[selectedLevel]) {
+    state.enteredLevels[selectedLevel] = true;
+    saveState();
+  }
+  // Neue Abzeichen prüfen und ggf. Popup zeigen
+  const newly = checkAndAwardBadges();
+  if (newly.length) setTimeout(() => showBadgeQueue(newly), 400);
+
+  const wrap = el('div');
+
+  const tabs = el('div', { class: 'tabs' });
+  const mkTab = (id, label) => {
+    const t = el('button', {
+      class: `tab${homeTab === id ? ' active' : ''}`,
+      onclick: () => { homeTab = id; render(); },
+    }, label);
+    return t;
+  };
+  tabs.appendChild(mkTab('worlds',   '🌍 Welten'));
+  tabs.appendChild(mkTab('badges',   '🏅 Abzeichen'));
+  tabs.appendChild(mkTab('progress', '📊 Fortschritt'));
+  wrap.appendChild(tabs);
+
+  if (homeTab === 'worlds')   wrap.appendChild(renderWorldsTab());
+  else if (homeTab === 'badges') wrap.appendChild(renderBadgesTab());
+  else                        wrap.appendChild(renderProgressTab());
+
+  return wrap;
+}
+
+let selectedLevel = null;
+
+function renderWorldsTab() {
+  if (selectedLevel === null) selectedLevel = currentLevel();
+
+  // Beim ersten Mal auf Ebene 2+ klicken → Aufsteiger-Badge
+  if (selectedLevel >= 2 && isLevelUnlocked(selectedLevel) && !state.enteredLevels[selectedLevel]) {
+    state.enteredLevels[selectedLevel] = true;
+    saveState();
+  }
+
+  const wrap = el('div');
+
+  // Ebenen-Selector
+  const lvlTabs = el('div', { class: 'level-tabs' });
+  LEVELS.forEach(l => {
+    const unlocked = isLevelUnlocked(l.num);
+    const tab = el('button', {
+      class: `level-tab${selectedLevel === l.num ? ' active' : ''}${unlocked ? '' : ' locked'}`,
+      onclick: () => { if (unlocked) { selectedLevel = l.num; render(); } },
+    });
+    tab.appendChild(el('span', { class: 'lvl-emoji' }, unlocked ? l.emoji : '🔒'));
+    tab.appendChild(el('span', { class: 'lvl-name' }, l.name));
+    tab.appendChild(el('span', { class: 'lvl-sub' }, l.desc));
+    lvlTabs.appendChild(tab);
+  });
+  wrap.appendChild(lvlTabs);
+
+  // Ebene 4 = Platzhalter
+  if (selectedLevel === 4) {
+    wrap.appendChild(el('h1', { class: 'screen-title' }, '🏆 Ebene 4'));
+    const ph = el('div', { class: 'level4-placeholder' });
+    ph.appendChild(el('div', { class: 'l4-emoji' }, '🏆'));
+    ph.appendChild(el('div', { class: 'l4-title' }, 'Kommt bald!'));
+    ph.appendChild(el('div', { class: 'l4-text' }, 'Du hast das Spiel fast gemeistert! Bald geht es weiter mit noch mehr Vokabeln und Abenteuern.'));
+    wrap.appendChild(ph);
+    return wrap;
+  }
+
+  const lvlInfo = LEVELS.find(l => l.num === selectedLevel);
+  wrap.appendChild(el('h1', { class: 'screen-title' }, `${lvlInfo.emoji} ${lvlInfo.name}`));
+  wrap.appendChild(el('p', { class: 'screen-subtitle' },
+    selectedLevel === 3 ? 'Verben lernen — was wir tun!' : 'Sammle Sterne und schalte das Masterquiz frei.'));
+
+  // Welten der ausgewählten Ebene
+  const grid = el('div', { class: 'world-grid' });
+  const worldsHere = worldsForLevel(selectedLevel);
+  worldsHere.forEach(w => {
+    const i = WORLDS.indexOf(w);
+    const unlocked = isWorldUnlocked(i);
+    const completed = isWorldCompleted(w.id);
+    const progress = worldProgress(w.id);
+
+    const card = el('div', {
+      class: `world-card${unlocked ? '' : ' locked'}${completed ? ' completed' : ''}`,
+      onclick: () => { if (unlocked) route.go('world', { worldIndex: i }); },
+    });
+
+    card.appendChild(el('div', { class: 'world-emoji' }, w.emoji));
+    card.appendChild(el('div', { class: 'world-name' }, w.nameDe));
+    card.appendChild(el('div', { class: 'world-meta' }, `${w.words.length} Wörter · ${w.name}`));
+
+    if (unlocked) {
+      const bar = el('div', { class: 'progress-bar' });
+      bar.appendChild(el('div', { class: 'progress-fill', style: `width:${progress}%` }));
+      card.appendChild(bar);
+      card.appendChild(el('div', { style: 'margin-top:8px;font-size:13px;font-weight:800;color:var(--c-muted)' }, `${progress}%`));
+    } else {
+      card.appendChild(el('div', { class: 'lock-icon' }, '🔒'));
+      card.appendChild(el('div', { style: 'font-size:13px;font-weight:700;margin-top:4px' }, 'Schliess die vorige Welt ab'));
+    }
+    grid.appendChild(card);
+  });
+  wrap.appendChild(grid);
+
+  // Masterquiz-Karte für diese Ebene
+  const mqUnlocked = isMasterquizUnlocked(selectedLevel);
+  const mqPassed = isMasterquizPassed(selectedLevel);
+  const best = masterquizBest(selectedLevel);
+  const card = el('div', { class: `masterquiz-card ${mqUnlocked ? (mqPassed ? 'passed' : '') : 'locked'}` });
+  if (mqPassed) card.appendChild(el('div', { class: 'mq-passed-badge' }, '✅'));
+  card.appendChild(el('div', { class: 'mq-emoji' }, mqUnlocked ? '🎓' : '🔒'));
+  card.appendChild(el('div', { class: 'mq-title' }, `Masterquiz ${selectedLevel}`));
+  card.appendChild(el('div', { class: 'mq-desc' },
+    mqUnlocked
+      ? `25 Fragen aus allen ${worldsHere.length} Welten dieser Ebene. Schaffe ${MASTERQUIZ_PASS}/${MASTERQUIZ_LENGTH} und schalte ${selectedLevel < 3 ? `Ebene ${selectedLevel + 1}` : 'Ebene 4'} frei!`
+      : `Sammle mindestens 1★ in jeder der ${worldsHere.length} Welten dieser Ebene, um das Masterquiz freizuschalten.`));
+  if (best > 0) {
+    card.appendChild(el('div', { class: 'mq-best' }, `Dein Rekord: ${best}/${MASTERQUIZ_LENGTH}`));
+    card.appendChild(el('br'));
+  }
+  if (mqUnlocked) {
+    const btn = el('button', {
+      class: 'btn ' + (mqPassed ? 'secondary' : 'success'),
+      onclick: () => route.go('masterquiz', { level: selectedLevel }),
+    }, mqPassed ? '🔄 Nochmal versuchen' : '🚀 Masterquiz starten');
+    card.appendChild(btn);
+  }
+  wrap.appendChild(card);
+
+  return wrap;
+}
+
+function renderBadgesTab() {
+  const wrap = el('div');
+  wrap.appendChild(el('h1', { class: 'screen-title' }, 'Meine Abzeichen'));
+  wrap.appendChild(el('p', { class: 'screen-subtitle' },
+    `${earnedBadgesCount()} von ${totalBadgesCount()} gesammelt – sammle sie alle!`));
+
+  // Welt-Abzeichen (nur Ebene 1)
+  wrap.appendChild(el('div', { class: 'badge-section-title' }, '🌍 Welt-Abzeichen'));
+  const worldGrid = el('div', { class: 'badge-grid' });
+  worldsForLevel(1).forEach(w => {
+    const earned = isBadgeEarned(w.id);
+    const card = el('div', {
+      class: `badge-card ${earned ? 'earned' : 'locked'}`,
+      title: earned ? `${WORLD_BADGE_NAMES[w.id]} – Welt „${w.nameDe}" abgeschlossen` : `Bedingung: Welt „${w.nameDe}" mit 3★ in beiden Übungen abschliessen`,
+    });
+    card.appendChild(el('div', { class: 'b-emoji' }, w.emoji));
+    if (!earned) card.appendChild(el('div', { class: 'b-questionmark' }, '?'));
+    card.appendChild(el('div', { class: 'b-name' }, WORLD_BADGE_NAMES[w.id] || w.nameDe));
+    card.appendChild(el('div', { class: 'b-desc' }, earned ? 'Geschafft!' : `„${w.nameDe}" meistern`));
+    worldGrid.appendChild(card);
+  });
+  wrap.appendChild(worldGrid);
+
+  // Spezial-Abzeichen
+  wrap.appendChild(el('div', { class: 'badge-section-title' }, '⭐ Spezial-Abzeichen'));
+  const specialGrid = el('div', { class: 'badge-grid' });
+  SPECIAL_BADGES.forEach(b => {
+    const earned = isBadgeEarned(b.id);
+    const card = el('div', {
+      class: `badge-card ${earned ? 'earned' : 'locked'}`,
+      title: earned ? `${b.name} – ${b.desc}` : `Bedingung: ${b.desc}`,
+    });
+    card.appendChild(el('div', { class: 'b-emoji' }, b.emoji));
+    if (!earned) card.appendChild(el('div', { class: 'b-questionmark' }, '?'));
+    card.appendChild(el('div', { class: 'b-name' }, b.name));
+    card.appendChild(el('div', { class: 'b-desc' }, b.desc));
+    specialGrid.appendChild(card);
+  });
+  wrap.appendChild(specialGrid);
+
+  return wrap;
+}
+
+function renderProgressTab() {
+  const wrap = el('div');
+  wrap.appendChild(el('h1', { class: 'screen-title' }, 'Mein Fortschritt'));
+  wrap.appendChild(el('p', { class: 'screen-subtitle' }, 'So weit bist du auf deiner Reise.'));
+
+  // Top-Kacheln
+  const learned = totalLearnedWords();
+  const total = totalWordsCount();
+  const pct = total === 0 ? 0 : Math.round((learned / total) * 100);
+  const avg = averageStars();
+  const badges = earnedBadgesCount();
+  const totalB = totalBadgesCount();
+
+  const dash = el('div', { class: 'dash-grid' });
+
+  // Kreis-Fortschrittsanzeige
+  const ringCard = el('div', { class: 'dash-card' });
+  ringCard.appendChild(el('div', { class: 'label' }, 'Vokabeln gelernt'));
+  ringCard.appendChild(renderRing(pct, `${learned}`, `von ${total}`));
+  ringCard.appendChild(el('div', { class: 'sub', style: 'margin-top:8px' }, `${pct}% gemeistert`));
+  dash.appendChild(ringCard);
+
+  // Ø Sterne
+  const avgCard = el('div', { class: 'dash-card' });
+  avgCard.appendChild(el('div', { class: 'label' }, 'Ø Sterne'));
+  avgCard.appendChild(el('div', { class: 'value' }, avg.toFixed(1) + ' ⭐'));
+  avgCard.appendChild(el('div', { class: 'sub' }, 'über alle Übungen'));
+  dash.appendChild(avgCard);
+
+  // Abzeichen-Zähler
+  const badgeCard = el('div', { class: 'dash-card' });
+  badgeCard.appendChild(el('div', { class: 'label' }, 'Abzeichen'));
+  badgeCard.appendChild(el('div', { class: 'value' }, `${badges} / ${totalB}`));
+  badgeCard.appendChild(el('div', { class: 'sub' }, 'gesammelt'));
+  dash.appendChild(badgeCard);
+
+  // Streak
+  const streakCard = el('div', { class: 'dash-card' });
+  streakCard.appendChild(el('div', { class: 'label' }, 'Lern-Streak'));
+  streakCard.appendChild(el('div', { class: 'value' }, `🔥 ${state.streak.count}`));
+  streakCard.appendChild(el('div', { class: 'sub' }, state.streak.count === 1 ? 'Tag in Folge' : 'Tage in Folge'));
+  dash.appendChild(streakCard);
+
+  wrap.appendChild(dash);
+
+  // Welten-Tabelle
+  wrap.appendChild(el('div', { class: 'badge-section-title' }, '🗺️ Welten-Übersicht'));
+  const table = el('div', { class: 'world-table' });
+  const header = el('div', { class: 'world-row header' });
+  header.appendChild(el('div', {}, ''));
+  header.appendChild(el('div', {}, 'Welt'));
+  header.appendChild(el('div', {}, 'Fortschritt'));
+  header.appendChild(el('div', { class: 'stars-cell' }, 'Sterne'));
+  table.appendChild(header);
+
+  WORLDS.forEach((w, i) => {
+    const row = el('div', {
+      class: 'world-row',
+      onclick: () => { if (isWorldUnlocked(i)) route.go('world', { worldIndex: i }); },
+      style: 'cursor:' + (isWorldUnlocked(i) ? 'pointer' : 'default'),
+    });
+    row.appendChild(el('div', { style: 'font-size:28px' }, w.emoji));
+    const nameCell = el('div', { class: 'name-cell' });
+    nameCell.appendChild(el('div', {}, w.nameDe));
+    row.appendChild(nameCell);
+    const pctCell = el('div');
+    const p = worldProgress(w.id);
+    pctCell.appendChild(el('div', { class: 'pct-cell' }, `${p}%`));
+    const mini = el('div', { class: 'progress-mini' });
+    mini.appendChild(el('div', { class: 'progress-mini-fill', style: `width:${p}%` }));
+    pctCell.appendChild(mini);
+    row.appendChild(pctCell);
+    const sm = getStars(w.id, 'match');
+    const sq = getStars(w.id, 'quiz');
+    row.appendChild(el('div', { class: 'stars-cell' }, `🎯 ${starString(sm, 3)}  ❓ ${starString(sq, 3)}`));
+    table.appendChild(row);
+  });
+  wrap.appendChild(table);
+
+  // Vokabel-Inventar
+  wrap.appendChild(el('div', { class: 'badge-section-title' }, '📚 Vokabel-Inventar'));
+
+  const learnedWorlds = WORLDS.filter(w => {
+    const s = state.stars?.[w.id];
+    return s && ((s.match || 0) > 0 || (s.quiz || 0) > 0);
+  });
+
+  if (learnedWorlds.length === 0) {
+    const empty = el('div', { class: 'empty-state' });
+    empty.appendChild(el('div', { class: 'empty-emoji' }, '📭'));
+    empty.appendChild(el('div', { style: 'font-weight:800;margin-bottom:6px' }, 'Noch keine Vokabeln gelernt'));
+    empty.appendChild(el('div', { style: 'font-size:14px' }, 'Spiele eine Übung, um deine erste Welt freizuschalten!'));
+    wrap.appendChild(empty);
+    return wrap;
+  }
+
+  // Filter-Chips
+  const filterWrap = el('div', { class: 'vocab-filter' });
+  const chips = [];
+  const mkChip = (id, label) => {
+    const c = el('button', {
+      class: `vocab-chip${vocabFilter === id ? ' active' : ''}`,
+      onclick: () => { vocabFilter = id; render(); },
+    }, label);
+    chips.push({ id, node: c });
+    return c;
+  };
+  filterWrap.appendChild(mkChip('all', `Alle (${learnedWorlds.reduce((s, w) => s + w.words.length, 0)})`));
+  learnedWorlds.forEach(w => {
+    filterWrap.appendChild(mkChip(w.id, `${w.emoji} ${w.nameDe}`));
+  });
+  wrap.appendChild(filterWrap);
+
+  // Vokabel-Karten
+  const vocabGrid = el('div', { class: 'vocab-grid' });
+  const filtered = vocabFilter === 'all' ? learnedWorlds : learnedWorlds.filter(w => w.id === vocabFilter);
+  filtered.forEach(w => {
+    w.words.forEach(word => {
+      const card = el('div', { class: 'vocab-card' });
+      card.appendChild(el('div', { class: 'v-emoji' }, word.emoji));
+      card.appendChild(el('div', { class: 'v-en' }, word.en));
+      card.appendChild(el('div', { class: 'v-de' }, word.de));
+      card.addEventListener('click', () => speak(word.en));
+      vocabGrid.appendChild(card);
+    });
+  });
+  wrap.appendChild(vocabGrid);
+
+  return wrap;
+}
+
+let vocabFilter = 'all';
+
+function renderRing(percent, bigLabel, smallLabel) {
+  const size = 140;
+  const r = 58;
+  const c = 2 * Math.PI * r;
+  const offset = c * (1 - percent / 100);
+
+  const container = el('div', { class: 'ring-container' });
+  container.innerHTML = `
+    <svg class="ring-svg" viewBox="0 0 140 140">
+      <defs>
+        <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#6c5ce7" />
+          <stop offset="100%" stop-color="#ff7675" />
+        </linearGradient>
+      </defs>
+      <circle class="ring-bg" cx="70" cy="70" r="${r}"></circle>
+      <circle class="ring-fg" cx="70" cy="70" r="${r}"
+              stroke-dasharray="${c}" stroke-dashoffset="${offset}"></circle>
+    </svg>
+  `;
+  const inner = el('div', { class: 'ring-label-inner' });
+  inner.appendChild(el('div', { class: 'big' }, bigLabel));
+  inner.appendChild(el('div', { class: 'sm' }, smallLabel));
+  container.appendChild(inner);
+  return container;
+}
+
+/* =========================================================
+   World Menu
+   ========================================================= */
+function renderWorld(worldIndex) {
+  const w = WORLDS[worldIndex];
+  const wrap = el('div', { class: 'world-menu' });
+
+  const back = el('div', { style: 'text-align:left;margin-bottom:8px' });
+  back.appendChild(el('button', { class: 'back-btn', onclick: () => route.go('home') }, '← Zurück'));
+  wrap.appendChild(back);
+
+  wrap.appendChild(el('div', { class: 'hero-emoji' }, w.emoji));
+  wrap.appendChild(el('h1', { class: 'screen-title' }, w.nameDe));
+  wrap.appendChild(el('p', { class: 'screen-subtitle' }, `${w.words.length} englische Wörter zum Entdecken`));
+
+  const sm = getStars(w.id, 'match');
+  const sq = getStars(w.id, 'quiz');
+  wrap.appendChild(el('div', { style: 'font-size:24px;letter-spacing:6px;margin-bottom:8px' },
+    starString(sm + sq, 6)
+  ));
+
+  const modes = el('div', { class: 'mode-list' });
+  modes.appendChild(modeCard('📖', 'Lernen', 'Karteikarten zum Üben', null,
+    () => route.go('learn', { worldIndex })));
+  modes.appendChild(modeCard('🎯', 'Match it', 'Wörter & Bilder verbinden', sm,
+    () => route.go('match', { worldIndex })));
+  modes.appendChild(modeCard('❓', 'Quiz it', '10 Fragen beantworten', sq,
+    () => route.go('quiz', { worldIndex })));
+  wrap.appendChild(modes);
+
+  return wrap;
+}
+
+function modeCard(icon, title, desc, stars, onClick) {
+  const card = el('div', { class: 'mode-card', onclick: onClick });
+  card.appendChild(el('div', { class: 'mode-icon' }, icon));
+  card.appendChild(el('div', { class: 'mode-title' }, title));
+  card.appendChild(el('div', { class: 'mode-desc' }, desc));
+  if (stars !== null) card.appendChild(el('div', { class: 'mode-stars' }, starString(stars, 3)));
+  return card;
+}
+
+function starString(filled, total) {
+  let s = '';
+  for (let i = 0; i < total; i++) s += i < filled ? '⭐' : '☆';
+  return s;
+}
+
+/* =========================================================
+   Learning Mode (Flashcards)
+   ========================================================= */
+function renderLearn(worldIndex) {
+  const w = WORLDS[worldIndex];
+  const wrap = el('div');
+
+  const back = el('button', { class: 'back-btn', onclick: () => route.go('world', { worldIndex }) }, '← Zurück');
+  wrap.appendChild(back);
+
+  wrap.appendChild(el('h1', { class: 'screen-title', style: 'margin-top:16px' }, '📖 Lernen'));
+
+  let index = 0;
+  let flipped = false;
+
+  const flashWrap = el('div', { class: 'flashcard-wrap' });
+  const flashcard = el('div', { class: 'flashcard' });
+  const front = el('div', { class: 'flashcard-face front' });
+  const back2 = el('div', { class: 'flashcard-face back' });
+  flashcard.appendChild(front);
+  flashcard.appendChild(back2);
+  flashWrap.appendChild(flashcard);
+  wrap.appendChild(flashWrap);
+
+  const speechBtn = el('button', { class: 'speech-btn' }, ['🔊', ' Aussprache']);
+  speechBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    speak(w.words[index].en);
+  });
+
+  const speechWrap = el('div', { style: 'text-align:center' });
+  speechWrap.appendChild(speechBtn);
+  wrap.appendChild(speechWrap);
+
+  const progressEl = el('div', { class: 'flash-progress' });
+
+  const controls = el('div', { class: 'flash-controls' });
+  const prevBtn = el('button', { class: 'btn secondary' }, '← Zurück');
+  const flipBtn = el('button', { class: 'btn' }, '🔄 Umdrehen');
+  const nextBtn = el('button', { class: 'btn accent' }, 'Weiter →');
+  const finishBtn = el('button', { class: 'btn success', style: 'display:none' }, '✓ Fertig');
+  controls.appendChild(prevBtn);
+  controls.appendChild(flipBtn);
+  controls.appendChild(nextBtn);
+  controls.appendChild(finishBtn);
+  wrap.appendChild(controls);
+  wrap.appendChild(progressEl);
+
+  function update() {
+    const word = w.words[index];
+    front.innerHTML = '';
+    back2.innerHTML = '';
+    front.appendChild(el('div', { class: 'flash-emoji' }, word.emoji));
+    front.appendChild(el('div', { class: 'flash-word' }, word.en));
+    front.appendChild(el('div', { class: 'flash-hint' }, 'Tippe zum Umdrehen'));
+    back2.appendChild(el('div', { class: 'flash-emoji' }, word.emoji));
+    back2.appendChild(el('div', { class: 'flash-translation' }, word.de));
+    back2.appendChild(el('div', { class: 'flash-hint' }, '↩ Zurück zur Vorderseite'));
+
+    flashcard.classList.toggle('flipped', flipped);
+    progressEl.textContent = `Karte ${index + 1} von ${w.words.length}`;
+
+    prevBtn.disabled = index === 0;
+    prevBtn.style.opacity = index === 0 ? 0.4 : 1;
+
+    if (index === w.words.length - 1) {
+      nextBtn.style.display = 'none';
+      finishBtn.style.display = 'inline-block';
+    } else {
+      nextBtn.style.display = 'inline-block';
+      finishBtn.style.display = 'none';
+    }
+  }
+
+  flashcard.addEventListener('click', () => { flipped = !flipped; update(); });
+  flipBtn.addEventListener('click', () => { flipped = !flipped; update(); });
+  prevBtn.addEventListener('click', () => { if (index > 0) { index--; flipped = false; update(); }});
+  nextBtn.addEventListener('click', () => { if (index < w.words.length - 1) { index++; flipped = false; update(); }});
+  finishBtn.addEventListener('click', () => route.go('world', { worldIndex }));
+
+  update();
+  return wrap;
+}
+
+/* =========================================================
+   Match It (Drag & Drop with pointer events)
+   ========================================================= */
+function renderMatch(worldIndex) {
+  const w = WORLDS[worldIndex];
+  const wrap = el('div');
+  wrap.appendChild(el('button', { class: 'back-btn', onclick: () => route.go('world', { worldIndex }) }, '← Zurück'));
+  wrap.appendChild(el('h1', { class: 'screen-title', style: 'margin-top:16px' }, '🎯 Match it'));
+  wrap.appendChild(el('p', { class: 'screen-subtitle' }, 'Ziehe das englische Wort auf das passende Bild!'));
+
+  const board = el('div', { class: 'match-board' });
+  wrap.appendChild(board);
+
+  // Build 2 rounds of 4 unique words = 8 matches
+  const allWords = shuffle(w.words);
+  const rounds = [allWords.slice(0, 4), allWords.slice(4, 8)];
+  let roundIndex = 0;
+  let totalErrors = 0;
+  let totalMatches = 0;
+  const totalNeeded = 8;
+
+  const status = el('div', { class: 'match-status' });
+  wrap.appendChild(status);
+
+  function startRound() {
+    board.innerHTML = '';
+    const words = rounds[roundIndex];
+    const targets = shuffle(words);
+
+    const columns = el('div', { class: 'match-columns' });
+    const leftCol = el('div');
+    leftCol.appendChild(el('div', { class: 'match-col-title' }, '📝 Wörter'));
+    const wordList = el('div', { class: 'match-list' });
+    leftCol.appendChild(wordList);
+
+    const rightCol = el('div');
+    rightCol.appendChild(el('div', { class: 'match-col-title' }, '🖼️ Bilder'));
+    const targetList = el('div', { class: 'match-list' });
+    rightCol.appendChild(targetList);
+
+    columns.appendChild(leftCol);
+    columns.appendChild(rightCol);
+    board.appendChild(columns);
+
+    let roundMatches = 0;
+
+    words.forEach(word => {
+      const item = el('div', { class: 'match-item word', dataset: { en: word.en } }, word.en);
+      makeDraggable(item, () => item.dataset.en);
+      wordList.appendChild(item);
+    });
+
+    targets.forEach(word => {
+      const item = el('div', { class: 'match-item target', dataset: { en: word.en } }, word.emoji);
+      item.dataset.targetEn = word.en;
+      targetList.appendChild(item);
+    });
+
+    function makeDraggable(node, getId) {
+      let dragging = false;
+      let startX = 0, startY = 0;
+      let offsetX = 0, offsetY = 0;
+      let placeholder = null;
+      let lastTarget = null;
+
+      node.addEventListener('pointerdown', (e) => {
+        if (node.classList.contains('correct')) return;
+        e.preventDefault();
+        dragging = true;
+        const rect = node.getBoundingClientRect();
+        startX = e.clientX; startY = e.clientY;
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+
+        placeholder = el('div', { style: `width:${rect.width}px;height:${rect.height}px;visibility:hidden` });
+        node.parentNode.insertBefore(placeholder, node);
+
+        node.style.position = 'fixed';
+        node.style.left = rect.left + 'px';
+        node.style.top = rect.top + 'px';
+        node.style.width = rect.width + 'px';
+        node.style.zIndex = '1000';
+        node.classList.add('dragging');
+        node.setPointerCapture(e.pointerId);
+      });
+
+      node.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const x = e.clientX - offsetX;
+        const y = e.clientY - offsetY;
+        node.style.left = x + 'px';
+        node.style.top = y + 'px';
+
+        // hit-test
+        node.style.pointerEvents = 'none';
+        const elemAt = document.elementFromPoint(e.clientX, e.clientY);
+        node.style.pointerEvents = '';
+        const target = elemAt ? elemAt.closest('.match-item.target') : null;
+        if (lastTarget && lastTarget !== target) lastTarget.classList.remove('drag-over');
+        if (target && !target.classList.contains('matched-target')) {
+          target.classList.add('drag-over');
+          lastTarget = target;
+        } else {
+          lastTarget = null;
+        }
+      });
+
+      node.addEventListener('pointerup', (e) => {
+        if (!dragging) return;
+        dragging = false;
+        const en = getId();
+
+        node.style.pointerEvents = 'none';
+        const elemAt = document.elementFromPoint(e.clientX, e.clientY);
+        node.style.pointerEvents = '';
+        const target = elemAt ? elemAt.closest('.match-item.target') : null;
+        if (lastTarget) lastTarget.classList.remove('drag-over');
+        lastTarget = null;
+
+        node.style.position = '';
+        node.style.left = '';
+        node.style.top = '';
+        node.style.width = '';
+        node.style.zIndex = '';
+        node.classList.remove('dragging');
+        if (placeholder) { placeholder.remove(); placeholder = null; }
+
+        if (target && !target.classList.contains('matched-target')) {
+          if (target.dataset.targetEn === en) {
+            // correct
+            node.classList.add('correct');
+            target.classList.add('matched-target');
+            target.style.outline = '3px solid var(--c-success)';
+            roundMatches++;
+            totalMatches++;
+            speak(en);
+            if (roundMatches === rounds[roundIndex].length) {
+              setTimeout(() => {
+                if (roundIndex < rounds.length - 1) {
+                  roundIndex++;
+                  startRound();
+                } else {
+                  finishMatch();
+                }
+              }, 700);
+            }
+          } else {
+            // wrong
+            node.classList.add('wrong-shake');
+            target.classList.add('wrong-shake');
+            totalErrors++;
+            updateStatus();
+            setTimeout(() => {
+              node.classList.remove('wrong-shake');
+              target.classList.remove('wrong-shake');
+            }, 500);
+          }
+        }
+      });
+
+      node.addEventListener('pointercancel', () => {
+        if (!dragging) return;
+        dragging = false;
+        node.style.position = '';
+        node.style.left = '';
+        node.style.top = '';
+        node.style.width = '';
+        node.style.zIndex = '';
+        node.classList.remove('dragging');
+        if (placeholder) { placeholder.remove(); placeholder = null; }
+      });
+    }
+
+    updateStatus();
+  }
+
+  function updateStatus() {
+    status.textContent = `Runde ${roundIndex + 1} / ${rounds.length}  ·  ${totalMatches}/${totalNeeded} richtig  ·  ${totalErrors} Fehler`;
+  }
+
+  function finishMatch() {
+    const stars = computeStars(totalErrors);
+    setStars(w.id, 'match', stars);
+    route.go('result', { worldIndex, exercise: 'match', errors: totalErrors, stars });
+  }
+
+  startRound();
+  return wrap;
+}
+
+/* =========================================================
+   Quiz It
+   ========================================================= */
+function renderQuiz(worldIndex) {
+  const w = WORLDS[worldIndex];
+  const wrap = el('div');
+  wrap.appendChild(el('button', { class: 'back-btn', onclick: () => route.go('world', { worldIndex }) }, '← Zurück'));
+  wrap.appendChild(el('h1', { class: 'screen-title', style: 'margin-top:16px' }, '❓ Quiz it'));
+
+  const board = el('div', { class: 'quiz-board' });
+  wrap.appendChild(board);
+
+  const questions = shuffle(w.words).slice(0, 10);
+  let qIndex = 0;
+  let errors = 0;
+  let locked = false;
+
+  function render() {
+    board.innerHTML = '';
+
+    const progress = el('div', { class: 'quiz-progress' });
+    progress.appendChild(el('div', { class: 'quiz-progress-fill', style: `width:${(qIndex / questions.length) * 100}%` }));
+    board.appendChild(progress);
+
+    board.appendChild(el('div', { class: 'quiz-meta' }, `Frage ${qIndex + 1} von ${questions.length}  ·  ${errors} Fehler`));
+
+    const word = questions[qIndex];
+    const card = el('div', { class: 'quiz-card' });
+    card.appendChild(el('div', { class: 'quiz-emoji' }, word.emoji));
+    card.appendChild(el('div', { class: 'quiz-word' }, word.en));
+    const speechBtn = el('button', { class: 'speech-btn', style: 'margin-top:14px' }, ['🔊', ' Aussprache']);
+    speechBtn.addEventListener('click', () => speak(word.en));
+    card.appendChild(speechBtn);
+    board.appendChild(card);
+
+    // build 4 options: 1 correct + 3 distractors
+    const others = w.words.filter(x => x.en !== word.en);
+    const distractors = shuffle(others).slice(0, 3);
+    const options = shuffle([word, ...distractors]);
+
+    const opts = el('div', { class: 'quiz-options' });
+    options.forEach(opt => {
+      const node = el('button', { class: 'quiz-option' }, opt.de);
+      node.addEventListener('click', () => {
+        if (locked) return;
+        const isCorrect = opt.en === word.en;
+        if (isCorrect) {
+          node.classList.add('correct');
+          locked = true;
+          opts.querySelectorAll('.quiz-option').forEach(n => n.classList.add('disabled'));
+          setTimeout(() => {
+            qIndex++;
+            locked = false;
+            if (qIndex >= questions.length) finishQuiz();
+            else render();
+          }, 700);
+        } else {
+          node.classList.add('wrong');
+          errors++;
+          setTimeout(() => node.classList.remove('wrong'), 600);
+        }
+      });
+      opts.appendChild(node);
+    });
+    board.appendChild(opts);
+  }
+
+  function finishQuiz() {
+    const stars = computeStars(errors);
+    setStars(w.id, 'quiz', stars);
+    route.go('result', { worldIndex, exercise: 'quiz', errors, stars });
+  }
+
+  render();
+  return wrap;
+}
+
+/* =========================================================
+   Star calculation
+   ========================================================= */
+function computeStars(errors) {
+  if (errors <= 1) return 3;
+  if (errors <= 3) return 2;
+  return 1;
+}
+
+/* =========================================================
+   Result Screen
+   ========================================================= */
+function renderResult({ worldIndex, exercise, errors, stars }) {
+  const w = WORLDS[worldIndex];
+  const wrap = el('div', { class: 'result-screen' });
+
+  const worldNowDone = isWorldCompleted(w.id);
+
+  let title, msg;
+  if (stars === 3) { title = '🌟 Fantastisch! 🌟'; msg = 'Perfekt gemacht!'; }
+  else if (stars === 2) { title = '👏 Stark!'; msg = 'Fast perfekt – versuch es nochmal für 3 Sterne!'; }
+  else { title = '💪 Weiter so!'; msg = 'Üben macht den Meister!'; }
+
+  wrap.appendChild(el('h1', { class: 'screen-title' }, title));
+
+  const starsEl = el('div', { class: 'result-stars' });
+  for (let i = 0; i < 3; i++) {
+    const star = el('span', { class: `star${i < stars ? '' : ' empty'}` }, '⭐');
+    starsEl.appendChild(star);
+  }
+  wrap.appendChild(starsEl);
+
+  wrap.appendChild(el('div', { class: 'result-msg' }, msg));
+  wrap.appendChild(el('div', { class: 'result-stats' },
+    `${exercise === 'quiz' ? 'Quiz' : 'Match it'} · ${errors} ${errors === 1 ? 'Fehler' : 'Fehler'}`
+  ));
+
+  const actions = el('div', { class: 'result-actions' });
+  actions.appendChild(el('button', { class: 'btn secondary', onclick: () => route.go('world', { worldIndex }) }, '🏠 Weltmenü'));
+  actions.appendChild(el('button', { class: 'btn accent', onclick: () => route.go(exercise, { worldIndex }) }, '🔄 Nochmal'));
+  if (worldNowDone && worldIndex < WORLDS.length - 1) {
+    actions.appendChild(el('button', { class: 'btn success', onclick: () => route.go('world', { worldIndex: worldIndex + 1 }) }, '→ Nächste Welt'));
+  }
+  wrap.appendChild(actions);
+
+  // Neue Abzeichen prüfen und ggf. der Reihe nach zeigen
+  const newlyEarned = checkAndAwardBadges();
+  if (newlyEarned.length) {
+    setTimeout(() => showBadgeQueue(newlyEarned), 800);
+  }
+
+  return wrap;
+}
+
+/* =========================================================
+   Badge Modal Queue + Confetti
+   ========================================================= */
+function showBadgeQueue(queue) {
+  if (!queue.length) return;
+  const item = queue.shift();
+  if (item.kind === 'world') {
+    showBadgeModal({
+      emoji: item.world.emoji,
+      title: 'Welt abgeschlossen!',
+      name: WORLD_BADGE_NAMES[item.world.id] || item.world.nameDe,
+      text: `Du hast alle Sterne für „${item.world.nameDe}" gesammelt! 🎉`,
+    }, () => showBadgeQueue(queue));
+  } else {
+    const b = item.badge;
+    showBadgeModal({
+      emoji: b.emoji,
+      title: 'Neues Abzeichen!',
+      name: b.name,
+      text: b.desc,
+    }, () => showBadgeQueue(queue));
+  }
+}
+
+function showBadgeModal({ emoji, title, name, text }, onClose) {
+  const overlay = el('div', { class: 'modal-overlay' });
+  const modal = el('div', { class: 'modal' });
+  modal.appendChild(el('div', { class: 'badge' }, emoji));
+  modal.appendChild(el('h2', {}, title));
+  modal.appendChild(el('p', { style: 'font-weight:900;font-size:20px;color:var(--c-primary);margin-bottom:6px' }, name));
+  modal.appendChild(el('p', {}, text));
+  const closeBtn = el('button', { class: 'btn success' }, '🚀 Super!');
+  closeBtn.addEventListener('click', () => {
+    overlay.remove();
+    stopConfetti();
+    if (onClose) onClose();
+  });
+  modal.appendChild(closeBtn);
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+  startConfetti();
+}
+
+/* Confetti */
+let confettiAnim = null;
+function startConfetti() {
+  const canvas = document.getElementById('confetti');
+  canvas.hidden = false;
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const colors = ['#ff7675', '#fdcb6e', '#6c5ce7', '#00b894', '#0984e3', '#fd79a8'];
+  const particles = [];
+  for (let i = 0; i < 140; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * -canvas.height,
+      r: Math.random() * 6 + 4,
+      c: colors[Math.floor(Math.random() * colors.length)],
+      vy: Math.random() * 3 + 2,
+      vx: Math.random() * 2 - 1,
+      rot: Math.random() * 360,
+      vr: Math.random() * 6 - 3,
+    });
+  }
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      p.y += p.vy;
+      p.x += p.vx;
+      p.rot += p.vr;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 0.5);
+      ctx.restore();
+      if (p.y > canvas.height + 20) {
+        p.y = -10;
+        p.x = Math.random() * canvas.width;
+      }
+    });
+    confettiAnim = requestAnimationFrame(tick);
+  }
+  tick();
+  setTimeout(stopConfetti, 5000);
+}
+function stopConfetti() {
+  if (confettiAnim) cancelAnimationFrame(confettiAnim);
+  confettiAnim = null;
+  const canvas = document.getElementById('confetti');
+  if (canvas) { canvas.hidden = true; const ctx = canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height); }
+}
+window.addEventListener('resize', () => {
+  const canvas = document.getElementById('confetti');
+  if (canvas) { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+});
+
+/* =========================================================
+   Masterquiz
+   ========================================================= */
+function renderMasterquiz(level) {
+  const wrap = el('div');
+
+  // Vokabel-Pool aller Welten dieser Ebene
+  const allWords = [];
+  worldsForLevel(level).forEach(w => {
+    w.words.forEach(word => allWords.push({ ...word, _worldId: w.id, _isVerbs: !!w.isVerbs }));
+  });
+  // Wenn weniger als 25 Wörter (sollte nicht passieren), nehmen wir alle
+  const questions = shuffle(allWords).slice(0, MASTERQUIZ_LENGTH);
+
+  let qIndex = 0;
+  let correct = 0;
+  let locked = false;
+
+  wrap.appendChild(el('button', { class: 'back-btn', onclick: () => {
+    if (confirm('Masterquiz wirklich abbrechen? Dein Fortschritt geht verloren.')) route.go('home');
+  } }, '← Abbrechen'));
+
+  wrap.appendChild(el('h1', { class: 'screen-title', style: 'margin-top:16px' },
+    `🎓 Masterquiz ${level}`));
+  wrap.appendChild(el('p', { class: 'screen-subtitle' },
+    `Schaffe ${MASTERQUIZ_PASS} von ${MASTERQUIZ_LENGTH} Fragen!`));
+
+  const board = el('div', { class: 'quiz-board' });
+  wrap.appendChild(board);
+
+  function renderQuestion() {
+    board.innerHTML = '';
+
+    const progress = el('div', { class: 'quiz-progress' });
+    progress.appendChild(el('div', { class: 'quiz-progress-fill', style: `width:${(qIndex / questions.length) * 100}%` }));
+    board.appendChild(progress);
+
+    board.appendChild(el('div', { class: 'quiz-meta' },
+      `Frage ${qIndex + 1} von ${questions.length}  ·  ${correct} richtig`));
+
+    const word = questions[qIndex];
+    const card = el('div', { class: 'quiz-card' });
+    card.appendChild(el('div', { class: 'quiz-emoji' }, word.emoji));
+    card.appendChild(el('div', { class: 'quiz-word' }, word.en));
+    const speechBtn = el('button', { class: 'speech-btn', style: 'margin-top:14px' }, ['🔊', ' Aussprache']);
+    speechBtn.addEventListener('click', () => speak(word.en));
+    card.appendChild(speechBtn);
+    board.appendChild(card);
+
+    // 3 Distraktoren aus dem Pool dieser Ebene
+    const distractors = shuffle(allWords.filter(x => x.en !== word.en)).slice(0, 3);
+    const options = shuffle([word, ...distractors]);
+
+    const opts = el('div', { class: 'quiz-options' });
+    options.forEach(opt => {
+      const node = el('button', { class: 'quiz-option' }, opt.de);
+      node.addEventListener('click', () => {
+        if (locked) return;
+        const isCorrect = opt.en === word.en;
+        if (isCorrect) {
+          node.classList.add('correct');
+          correct++;
+          locked = true;
+          opts.querySelectorAll('.quiz-option').forEach(n => n.classList.add('disabled'));
+          setTimeout(() => {
+            qIndex++;
+            locked = false;
+            if (qIndex >= questions.length) finish();
+            else renderQuestion();
+          }, 600);
+        } else {
+          node.classList.add('wrong');
+          // Richtige Antwort anzeigen
+          opts.querySelectorAll('.quiz-option').forEach(n => {
+            if (n.textContent === word.de) n.classList.add('correct');
+          });
+          locked = true;
+          opts.querySelectorAll('.quiz-option').forEach(n => n.classList.add('disabled'));
+          setTimeout(() => {
+            qIndex++;
+            locked = false;
+            if (qIndex >= questions.length) finish();
+            else renderQuestion();
+          }, 1200);
+        }
+      });
+      opts.appendChild(node);
+    });
+    board.appendChild(opts);
+  }
+
+  function finish() {
+    // Bestes Ergebnis speichern
+    if (!state.masterquizBest) state.masterquizBest = {};
+    const prev = state.masterquizBest[level] || 0;
+    if (correct > prev) state.masterquizBest[level] = correct;
+    saveState();
+    route.go('masterquizDone', { level, score: correct });
+  }
+
+  renderQuestion();
+  return wrap;
+}
+
+function renderMasterquizResult({ level, score }) {
+  const wrap = el('div', { class: 'result-screen' });
+  const passed = score >= MASTERQUIZ_PASS;
+  const nextLevel = level + 1;
+
+  if (passed) startConfetti();
+
+  if (passed && nextLevel <= 4) {
+    const banner = el('div', { class: 'mq-result-banner' },
+      `🎉 Ebene ${nextLevel} freigeschaltet!`);
+    wrap.appendChild(banner);
+  }
+
+  wrap.appendChild(el('h1', { class: 'screen-title' },
+    passed ? '🎓 Masterquiz bestanden!' : '💪 Knapp daneben!'));
+
+  wrap.appendChild(el('div', { style: 'font-size:64px;font-weight:900;margin:14px 0;color:var(--c-primary)' },
+    `${score} / ${MASTERQUIZ_LENGTH}`));
+
+  wrap.appendChild(el('div', { class: 'result-msg' },
+    passed
+      ? (score === MASTERQUIZ_LENGTH ? 'Perfekt! Alle Fragen richtig!' : 'Super gemacht!')
+      : `Du brauchst ${MASTERQUIZ_PASS} richtige Antworten – versuch es nochmal!`));
+
+  wrap.appendChild(el('div', { class: 'result-stats' },
+    `Masterquiz ${level} · ${MASTERQUIZ_LENGTH - score} ${MASTERQUIZ_LENGTH - score === 1 ? 'Fehler' : 'Fehler'}`));
+
+  const actions = el('div', { class: 'result-actions' });
+  actions.appendChild(el('button', { class: 'btn secondary', onclick: () => route.go('home') }, '🏠 Startseite'));
+  if (!passed) {
+    actions.appendChild(el('button', { class: 'btn accent', onclick: () => route.go('masterquiz', { level }) }, '🔄 Nochmal'));
+  } else if (nextLevel <= 4) {
+    actions.appendChild(el('button', { class: 'btn success', onclick: () => { selectedLevel = nextLevel; route.go('home'); } },
+      `→ Ebene ${nextLevel}`));
+  }
+  wrap.appendChild(actions);
+
+  // Badges prüfen (Masterquiz-Held, Doppelmeister, Verbkönig, etc.)
+  const newlyEarned = checkAndAwardBadges();
+  if (newlyEarned.length) {
+    setTimeout(() => showBadgeQueue(newlyEarned), passed ? 1200 : 600);
+  }
+
+  return wrap;
+}
+
+/* =========================================================
+   Übergangs-Animation
+   ========================================================= */
+function maybeShowLevelUp() {
+  const lvl = currentLevel();
+  const seen = state.highestSeenLevel || 1;
+  if (lvl > seen && document.querySelector('.level-up-overlay') == null) {
+    state.highestSeenLevel = lvl;
+    saveState();
+    showLevelUpBanner(lvl);
+  }
+}
+
+function showLevelUpBanner(level) {
+  const info = LEVELS.find(l => l.num === level);
+  const overlay = el('div', { class: 'level-up-overlay' });
+  const banner = el('div', { class: 'level-up-banner' });
+  banner.appendChild(el('div', { class: 'lu-emoji' }, info.emoji));
+  banner.appendChild(el('h2', {}, `Willkommen in ${info.name}!`));
+  banner.appendChild(el('p', {}, info.desc));
+  const btn = el('button', { class: 'btn', style: 'background:white;color:var(--c-primary);box-shadow:0 6px 0 #e0e0e8' }, '🚀 Los geht\'s!');
+  btn.addEventListener('click', () => {
+    overlay.remove();
+    selectedLevel = level;
+    render();
+  });
+  banner.appendChild(btn);
+  overlay.appendChild(banner);
+  document.body.appendChild(overlay);
+}
+
+/* =========================================================
+   Init
+   ========================================================= */
+render();
+</script>
+</body>
+</html>
