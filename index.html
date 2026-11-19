@@ -408,6 +408,44 @@
   .quiz-option.correct { background: #d4f5e9; color: var(--c-success); animation: pop 0.4s ease; }
   .quiz-option.wrong { background: #ffe1e0; color: var(--c-error); animation: shake 0.4s ease; }
   .quiz-option.disabled { pointer-events: none; opacity: 0.7; }
+  .quiz-option.disabled.correct, .quiz-option.disabled.wrong { opacity: 1; }
+
+  /* --- Eigene Wort-Bilder (SVG) --- */
+  .word-icon { display: inline-block; width: 1em; height: 1em; vertical-align: -0.12em; line-height: 0; }
+  .word-icon svg { width: 100%; height: 100%; display: block; overflow: visible; transform: scale(1.12); }
+  .v-emoji > .word-icon, .flash-emoji > .word-icon, .quiz-emoji > .word-icon { display: block; margin: 0 auto; }
+
+  /* --- Reset --- */
+  .home-footer { text-align: center; margin-top: 48px; }
+  .reset-link {
+    font-size: 14px; font-weight: 700; color: var(--c-muted);
+    padding: 8px 16px; border-radius: 999px; background: rgba(255,255,255,0.6);
+  }
+  .reset-link:hover { color: var(--c-error); background: white; }
+  .btn.danger { background: var(--c-error); box-shadow: 0 6px 0 #a93226, var(--shadow-md); }
+  .btn.danger:active { box-shadow: 0 3px 0 #a93226; }
+  .modal h2.danger-title { background: none; color: var(--c-error); -webkit-text-fill-color: var(--c-error); }
+
+  /* --- Quiz-Feedback bei Fehler --- */
+  .quiz-feedback {
+    margin-top: 18px;
+    background: #fff4f3;
+    border: 3px solid #ffc9c5;
+    border-radius: 18px;
+    padding: 18px 20px;
+    text-align: center;
+    box-shadow: var(--shadow-md);
+    animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .quiz-feedback .fb-title { font-size: 22px; font-weight: 900; color: var(--c-error); margin-bottom: 10px; }
+  .quiz-feedback .fb-main { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+  .quiz-feedback .fb-main .fb-q { color: var(--c-primary); }
+  .quiz-feedback .fb-main .fb-a { color: var(--c-success); }
+  .quiz-prompt { font-size: 15px; font-weight: 800; color: var(--c-muted); margin-bottom: 4px; }
+  .quiz-feedback .fb-sub { font-size: 15px; color: var(--c-muted); margin-bottom: 16px; }
+  .quiz-feedback .fb-sub b { color: var(--c-error); }
+  .quiz-feedback .fb-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; align-items: center; }
+  .quiz-feedback .fb-actions .speech-btn { margin-top: 0; }
 
   .quiz-progress {
     background: #ebebf3;
@@ -923,6 +961,879 @@
    Word Explorer
    ========================================================= */
 
+/* =========================================================
+   Eigene Bilder (SVG) für Wörter ohne passendes Emoji
+   ========================================================= */
+const iconSvg = body => `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${body}</svg>`;
+// Form mit sauberer Umrisslinie: erst dicker Rand, dann Füllung darüber
+const outlined = (shapes, fill, stroke, w = 3.5) =>
+  `<g fill="${stroke}" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round">${shapes}</g><g fill="${fill}">${shapes}</g>`;
+
+const curtainHalf =
+  outlined(`<path d="M4 8h22c-1 11-6 20-10 27 3 7 5 15 6 24H3c1-9 2-17 2-24C5 26 4 17 4 8z"/>`, '#fd79a8', '#b83b76') +
+  `<path d="M10 10c0 9-1 17-2 24M16 10c-1 9-3 17-5 24M8.5 39c0 7-.5 13-.5 18M13 39c1 7 2 13 3 18" stroke="#e05596" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+   <rect x="3.5" y="33" width="14" height="4.5" rx="2.2" fill="#fdcb6e" stroke="#b7862a" stroke-width="1.2"/>`;
+
+const ICONS = {
+  fork: iconSvg(`<g transform="rotate(-30 32 32)">${outlined(
+    `<rect x="23" y="2" width="3" height="19" rx="1.5"/><rect x="28" y="2" width="3" height="19" rx="1.5"/>
+     <rect x="33" y="2" width="3" height="19" rx="1.5"/><rect x="38" y="2" width="3" height="19" rx="1.5"/>
+     <path d="M23 18h18v4c0 6-4 9-6.5 10v3h-5v-3C27 31 23 28 23 22z"/>
+     <path d="M29.5 34h5l1.8 23.5c0 4-8.6 4-8.6 0z"/>`,
+    '#dfe6e9', '#6c7a80', 2.6)}
+    <path d="M31.2 38l-.6 18" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/></g>`),
+
+  plate: iconSvg(`<ellipse cx="32" cy="37" rx="29" ry="17" fill="#a4b0be"/>
+    <ellipse cx="32" cy="34" rx="29" ry="17" fill="#fff" stroke="#8395a7" stroke-width="2"/>
+    <ellipse cx="32" cy="34" rx="24" ry="13.5" fill="none" stroke="#54a0ff" stroke-width="2.5"/>
+    <ellipse cx="32" cy="35" rx="15" ry="7.8" fill="#eef2f5" stroke="#c8d6e5" stroke-width="1.5"/>`),
+
+  desk: iconSvg(`${outlined(
+    `<rect x="4" y="22" width="56" height="7" rx="2"/><rect x="8" y="28" width="5" height="31" rx="1"/>
+     <rect x="35" y="28" width="21" height="31" rx="1.5"/>`, '#e0a467', '#8a5428')}
+    <rect x="5.5" y="23" width="53" height="2.2" rx="1" fill="#f6cb98"/>
+    <rect x="38" y="31.5" width="15" height="11.5" rx="1.2" fill="#eeb87f" stroke="#8a5428" stroke-width="1.5"/>
+    <rect x="38" y="45.5" width="15" height="11.5" rx="1.2" fill="#eeb87f" stroke="#8a5428" stroke-width="1.5"/>
+    <rect x="42.5" y="36" width="6" height="2.4" rx="1.2" fill="#6d4424"/>
+    <rect x="42.5" y="50" width="6" height="2.4" rx="1.2" fill="#6d4424"/>
+    <path d="M14 20.5l2-6h14l-2 6z" fill="#fff" stroke="#a4b0be" stroke-width="1.3" stroke-linejoin="round"/>`),
+
+  eraser: iconSvg(`<g transform="rotate(-22 32 34)" stroke-linejoin="round" stroke-width="2">
+    <path d="M8 30l7-7h43l-7 7z" fill="#ffc9d6" stroke="#b8475f"/>
+    <path d="M35 30l7-7h16l-7 7z" fill="#b3d7ff" stroke="#2f6aa8"/>
+    <path d="M51 30l7-7v16l-7 7z" fill="#3f83cf" stroke="#2f6aa8"/>
+    <rect x="8" y="30" width="27" height="16" fill="#ff8fa8" stroke="#b8475f"/>
+    <rect x="35" y="30" width="16" height="16" fill="#74b9ff" stroke="#2f6aa8"/></g>
+    <circle cx="12" cy="56" r="1.8" fill="#ff8fa8"/><circle cx="18" cy="59" r="1.3" fill="#ff8fa8"/>
+    <circle cx="8" cy="60" r="1.1" fill="#ff8fa8"/>`),
+
+  glue: iconSvg(`<path d="M19 26V13.5c0-3 2.5-4.5 6-4.5s6 1.5 6 4.5V26z" fill="#eef7ff" stroke="#8fa7bd" stroke-width="1.6"/>
+    <path d="M21.5 13v11" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    <rect x="19" y="54" width="12" height="7" rx="1.5" fill="#636e72" stroke="#2d3436" stroke-width="1.2"/>
+    <path d="M19 57.5h12" stroke="#2d3436" stroke-width="1"/>
+    ${outlined(`<rect x="16.5" y="24" width="17" height="32" rx="2.5"/>`, '#fdcb6e', '#b7862a', 3)}
+    <rect x="16.5" y="32" width="17" height="16" fill="#e17055"/>
+    <path d="M25 35c2.3 3 3.6 5 3.6 6.8a3.6 3.6 0 0 1-7.2 0c0-1.8 1.3-3.8 3.6-6.8z" fill="#fff"/>
+    <rect x="18" y="25.5" width="14" height="2.5" rx="1.2" fill="#ffe29a"/>
+    <g transform="rotate(30 48 42)">${outlined(`<rect x="40.5" y="29" width="15" height="22" rx="3"/>`, '#e17055', '#a84a32', 3)}
+    <rect x="40.5" y="45" width="15" height="6" rx="1" fill="#c75a3e"/>
+    <rect x="42.5" y="31" width="11" height="3.5" rx="1.7" fill="#f2a08a"/></g>`),
+
+  sofa: iconSvg(`<rect x="8" y="50" width="4.5" height="9" rx="1" fill="#6d4424"/>
+    <rect x="51.5" y="50" width="4.5" height="9" rx="1" fill="#6d4424"/>
+    ${outlined(`<rect x="10" y="13" width="44" height="28" rx="7"/><rect x="3" y="28" width="14" height="25" rx="6"/>
+      <rect x="47" y="28" width="14" height="25" rx="6"/><rect x="12" y="38" width="40" height="15" rx="3"/>`, '#4a90d9', '#22558f')}
+    <path d="M32 17v18" stroke="#22558f" stroke-width="1.8" stroke-linecap="round"/>
+    <rect x="17.5" y="37" width="14" height="9" rx="3.5" fill="#7fb8f0" stroke="#22558f" stroke-width="1.5"/>
+    <rect x="32.5" y="37" width="14" height="9" rx="3.5" fill="#7fb8f0" stroke="#22558f" stroke-width="1.5"/>
+    <rect x="5.5" y="30.5" width="9" height="3" rx="1.5" fill="#7fb8f0"/>
+    <rect x="49.5" y="30.5" width="9" height="3" rx="1.5" fill="#7fb8f0"/>`),
+
+  shelf: iconSvg(`${outlined(`<rect x="8" y="3" width="48" height="57" rx="2"/>`, '#c47f45', '#7a4a22')}
+    <rect x="12" y="7" width="40" height="13" fill="#f5e0c3"/>
+    <rect x="12" y="24" width="40" height="13" fill="#f5e0c3"/>
+    <rect x="12" y="41" width="40" height="15" fill="#f5e0c3"/>
+    <rect x="14" y="9" width="4" height="11" fill="#e17055"/><rect x="18.5" y="11" width="4" height="9" fill="#0984e3"/>
+    <rect x="23" y="8.5" width="3.5" height="11.5" fill="#00b894"/><rect x="27" y="10" width="4.5" height="10" fill="#fdcb6e"/>
+    <path d="M32.5 20l6-9 3 2-6 7z" fill="#6c5ce7"/>
+    <rect x="43" y="15" width="6" height="5" rx="1" fill="#e17055"/>
+    <circle cx="44" cy="12.5" r="2.6" fill="#00b894"/><circle cx="48" cy="12" r="2.6" fill="#00b894"/><circle cx="46" cy="9.5" r="2.6" fill="#00a383"/>
+    <rect x="14" y="33" width="15" height="4" rx="1" fill="#a29bfe"/><rect x="15" y="29" width="13" height="4" rx="1" fill="#fd79a8"/>
+    <rect x="34" y="26" width="4" height="11" fill="#fd79a8"/><rect x="38.5" y="27.5" width="4" height="9.5" fill="#74b9ff"/>
+    <rect x="43" y="25.5" width="3.5" height="11.5" fill="#e17055"/><rect x="47" y="27" width="3.5" height="10" fill="#00b894"/>
+    <rect x="14" y="44" width="4.5" height="12" fill="#6c5ce7"/><rect x="19" y="45.5" width="4" height="10.5" fill="#fdcb6e"/>
+    <rect x="23.5" y="43" width="4" height="13" fill="#0984e3"/><rect x="28" y="46" width="4.5" height="10" fill="#e17055"/>
+    <rect x="33" y="44.5" width="3.5" height="11.5" fill="#00b894"/>
+    <rect x="40" y="48" width="10" height="8" rx="1" fill="#ffeaa7" stroke="#d4a64a" stroke-width="1"/>`),
+
+  wardrobe: iconSvg(`${outlined(
+    `<rect x="9" y="3" width="46" height="5" rx="1.5"/><rect x="11" y="7" width="42" height="49" rx="1.5"/>
+     <rect x="13" y="55" width="5" height="6" rx="1"/><rect x="46" y="55" width="5" height="6" rx="1"/>`, '#d9965b', '#7a4a22')}
+    <rect x="14" y="10" width="17" height="43" rx="1.5" fill="#eab47c" stroke="#9c6334" stroke-width="1.5"/>
+    <rect x="33" y="10" width="17" height="43" rx="1.5" fill="#eab47c" stroke="#9c6334" stroke-width="1.5"/>
+    <rect x="17" y="13" width="11" height="15" rx="1" fill="none" stroke="#c98a52" stroke-width="1.3"/>
+    <rect x="17" y="34" width="11" height="15" rx="1" fill="none" stroke="#c98a52" stroke-width="1.3"/>
+    <rect x="36" y="13" width="11" height="15" rx="1" fill="none" stroke="#c98a52" stroke-width="1.3"/>
+    <rect x="36" y="34" width="11" height="15" rx="1" fill="none" stroke="#c98a52" stroke-width="1.3"/>
+    <circle cx="29" cy="31" r="1.7" fill="#5a3518"/><circle cx="35" cy="31" r="1.7" fill="#5a3518"/>`),
+
+  table: iconSvg(`<rect x="15" y="27" width="4" height="23" rx="1" fill="#a8683a"/>
+    <rect x="45" y="27" width="4" height="23" rx="1" fill="#a8683a"/>
+    ${outlined(`<path d="M5 27l8-9h38l8 9z"/><rect x="4" y="26" width="56" height="6" rx="1.5"/>
+      <rect x="7.5" y="31" width="5" height="28" rx="1"/><rect x="51.5" y="31" width="5" height="28" rx="1"/>`, '#e0a467', '#8a5428')}
+    <path d="M8 26.3l7-7.3h34l7 7.3z" fill="#f2c48e"/>`),
+
+  lamp: iconSvg(`<path d="M10 34l-5 5M54 34l5 5M14 39l-3 6M50 39l3 6" stroke="#fdcb6e" stroke-width="2.5" stroke-linecap="round"/>
+    ${outlined(`<rect x="30" y="29" width="4" height="23"/><path d="M17 59c0-5 6.5-7.5 15-7.5s15 2.5 15 7.5z"/>`, '#636e72', '#2d3436')}
+    <ellipse cx="32" cy="30.5" rx="8" ry="3.2" fill="#fff6b8"/>
+    ${outlined(`<path d="M20 6h24l9 24H11z"/>`, '#fdcb6e', '#b7862a')}
+    <path d="M21.5 9.5h21" stroke="#ffe7a3" stroke-width="2" stroke-linecap="round"/>
+    <path d="M14 25h36" stroke="#f0b440" stroke-width="2"/>`),
+
+  curtain: iconSvg(`<rect x="13" y="9" width="38" height="48" fill="#bfe6ff" stroke="#8fb3c9" stroke-width="2"/>
+    <path d="M32 9v48M13 33h38" stroke="#8fb3c9" stroke-width="2"/>
+    ${curtainHalf}<g transform="translate(64 0) scale(-1 1)">${curtainHalf}</g>
+    <rect x="1" y="4" width="62" height="4" rx="2" fill="#8a5428"/>
+    <circle cx="2.5" cy="6" r="2.5" fill="#6d4424"/><circle cx="61.5" cy="6" r="2.5" fill="#6d4424"/>`),
+
+  carpet: iconSvg(`<g transform="translate(32 33) scale(1 .68) rotate(-14) translate(-32 -32)">
+    <path d="M8 14H3M8 18H3M8 22H3M8 26H3M8 30H3M8 34H3M8 38H3M8 42H3M8 46H3M8 50H3M56 14h5M56 18h5M56 22h5M56 26h5M56 30h5M56 34h5M56 38h5M56 42h5M56 46h5M56 50h5" stroke="#d4a64a" stroke-width="2.2" stroke-linecap="round"/>
+    ${outlined(`<rect x="8" y="11" width="48" height="42" rx="1.5"/>`, '#d63031', '#8e1f1f')}
+    <rect x="12" y="15" width="40" height="34" fill="none" stroke="#fdcb6e" stroke-width="2.5"/>
+    <path d="M32 20l13 12-13 12-13-12z" fill="#fdcb6e" stroke="#8e1f1f" stroke-width="1.5"/>
+    <path d="M32 26l6.5 6-6.5 6-6.5-6z" fill="#0984e3"/>
+    <circle cx="17" cy="20" r="1.8" fill="#fdcb6e"/><circle cx="47" cy="20" r="1.8" fill="#fdcb6e"/>
+    <circle cx="17" cy="44" r="1.8" fill="#fdcb6e"/><circle cx="47" cy="44" r="1.8" fill="#fdcb6e"/></g>`),
+
+  referee: iconSvg(`<path d="M45 47L53 21" stroke="#1e272e" stroke-width="8" stroke-linecap="round"/>
+    <rect x="47" y="1.5" width="12" height="15" rx="1.5" fill="#fdcb6e" stroke="#b7862a" stroke-width="1.5" transform="rotate(12 53 9)"/>
+    <circle cx="53.5" cy="18" r="4.3" fill="#f5c69a" stroke="#c98a5b" stroke-width="1.2"/>
+    <path d="M10 64v-8c0-9 9-15 22-15s22 6 22 15v8z" fill="#2d3436"/>
+    <path d="M25 41.5l7 7.5 7-7.5z" fill="#fff"/>
+    <rect x="28" y="33" width="8" height="9" fill="#f5c69a"/>
+    <circle cx="32" cy="24" r="11" fill="#f5c69a" stroke="#c98a5b" stroke-width="1.2"/>
+    <path d="M21 23c-1-8 4-13 11-13s12 5 11 12c-2-4-6-6-11-6-5 0-9 2-11 7z" fill="#4a2f17"/>
+    <circle cx="28" cy="25" r="1.5" fill="#2d3436"/><circle cx="36" cy="25" r="1.5" fill="#2d3436"/>
+    <path d="M39 33c1 4-2 8-7 9" stroke="#fff" stroke-width="1.2" fill="none"/>
+    <rect x="31" y="28.8" width="9" height="4.4" rx="2.2" fill="#c8d6e5" stroke="#576574" stroke-width="1"/>
+    <circle cx="40" cy="31" r="3" fill="#c8d6e5" stroke="#576574" stroke-width="1"/>`),
+
+  coach: iconSvg(`<path d="M10 64v-8c0-9 9-15 22-15s22 6 22 15v8z" fill="#0984e3"/>
+    <path d="M32 44v20" stroke="#fff" stroke-width="1.8"/>
+    <path d="M14 51c3-4 7-6 11-7.5M50 51c-3-4-7-6-11-7.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <rect x="28" y="33" width="8" height="9" fill="#f5c69a"/>
+    <circle cx="32" cy="24" r="11" fill="#f5c69a" stroke="#c98a5b" stroke-width="1.2"/>
+    <circle cx="28" cy="25.5" r="1.5" fill="#2d3436"/><circle cx="36" cy="25.5" r="1.5" fill="#2d3436"/>
+    <path d="M28 30c2.5 2 5.5 2 8 0" stroke="#2d3436" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M20.5 21c0-7.5 5-11.5 11.5-11.5S43.5 13.5 43.5 21z" fill="#d63031"/>
+    <path d="M30 20h21c0 2.5-3 4.5-7 4.5H30z" fill="#a82222"/>
+    <circle cx="32" cy="10" r="1.5" fill="#a82222"/>
+    <g transform="rotate(-8 44 52)"><rect x="34" y="40" width="20" height="22" rx="2" fill="#a0643a" stroke="#6d4424" stroke-width="1.5"/>
+      <rect x="36.5" y="44" width="15" height="15.5" fill="#fff"/>
+      <rect x="40" y="38.5" width="8" height="4" rx="1" fill="#636e72"/>
+      <circle cx="40.5" cy="48.5" r="2" fill="none" stroke="#d63031" stroke-width="1.5"/>
+      <path d="M45.5 53.5l3 3m0-3l-3 3" stroke="#0984e3" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M42 50c3 0 5 1 5.5 3" stroke="#2d3436" stroke-width="1.2" fill="none" stroke-dasharray="2 1.5"/></g>
+    <circle cx="35" cy="54" r="3.5" fill="#f5c69a" stroke="#c98a5b" stroke-width="1.2"/>`),
+
+  penalty: iconSvg(`<path d="M0 38h64v26H0z" fill="#6ccf8b"/>
+    <path d="M0 46h64M0 55h64" stroke="#5bbd79" stroke-width="4"/>
+    <path d="M11 14h42v24H11z" fill="#eef2f5"/>
+    <path d="M17 14v24M23 14v24M29 14v24M35 14v24M41 14v24M47 14v24M11 20h42M11 26h42M11 32h42" stroke="#b2bec3" stroke-width=".9"/>
+    <path d="M10 39V13h44v26" fill="none" stroke="#2d3436" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M10 39V13h44v26" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M2 39h60" stroke="#fff" stroke-width="1.6"/>
+    <path d="M36 45c4-6 8-13 10.5-20" stroke="#e17055" stroke-width="2.2" fill="none" stroke-dasharray="3.5 2.5" stroke-linecap="round"/>
+    <path d="M47.6 19.5l2.6 6.1-6-.8z" fill="#e17055"/>
+    <ellipse cx="30" cy="59.5" rx="4" ry="1.4" fill="#fff"/>
+    <circle cx="30" cy="52" r="7" fill="#fff" stroke="#2d3436" stroke-width="1.6"/>
+    <path d="M30 48.3l3.2 2.3-1.2 3.7h-4l-1.2-3.7z" fill="#2d3436"/>
+    <path d="M30 48.3V45M33.2 50.6l3.2-1M32 54.3l2 3M28 54.3l-2 3M26.8 50.6l-3.2-1" stroke="#2d3436" stroke-width="1.1"/>`),
+};
+
+/* --- Weitere eigene Bilder: Helfer --- */
+const SKIN = '#f5c69a', SKIN_LINE = '#c98a5b';
+// Kinderkopf mit Haaren und Augen
+const kidHead = (cx, cy, r = 7, hair = '#6d4424') =>
+  `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1.2"/>
+   <path d="M${cx - r} ${cy - 0.5}a${r} ${r} 0 0 1 ${2 * r} 0c-${r * 0.6}-${r * 0.55}-${r * 1.4}-${r * 0.55}-${2 * r} 0z" fill="${hair}"/>
+   <circle cx="${cx - r * 0.38}" cy="${cy + r * 0.2}" r="${r * 0.13}" fill="#2d3436"/><circle cx="${cx + r * 0.38}" cy="${cy + r * 0.2}" r="${r * 0.13}" fill="#2d3436"/>`;
+
+// Früchte als Deko für Getränke
+const fruitSlice = (cx, cy, r, rind, flesh) =>
+  `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${rind}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.78}" fill="${flesh}"/>
+   <path d="M${cx} ${cy - r * 0.7}V${cy + r * 0.7}M${cx - r * 0.7} ${cy}H${cx + r * 0.7}M${cx - r * 0.5} ${cy - r * 0.5}l${r} ${r}M${cx + r * 0.5} ${cy - r * 0.5}l-${r} ${r}" stroke="#fff" stroke-width="1" opacity=".85"/>`;
+const strawberryShape = (cx, cy, s = 1) => `<g transform="translate(${cx} ${cy}) scale(${s})">
+  <path d="M0 9C-6 5-8 0-7-3c1-3 4-4 7-3 3-1 6 0 7 3 1 3-1 8-7 12z" fill="#e8384f" stroke="#a5182b" stroke-width="1"/>
+  <path d="M-5-4l2-3 3 1.5 3-1.5 2 3-5 1z" fill="#2ecc71"/>
+  <circle cx="-3" cy="1" r=".7" fill="#ffe08a"/><circle cx="2" cy="0" r=".7" fill="#ffe08a"/><circle cx="0" cy="4" r=".7" fill="#ffe08a"/><circle cx="3.5" cy="4" r=".7" fill="#ffe08a"/></g>`;
+const appleShape = (cx, cy, s = 1, color = '#e74c3c') => `<g transform="translate(${cx} ${cy}) scale(${s})">
+  <path d="M0-6c-3-2-9-2-9 5 0 6 4 10 6 10 1.5 0 2-1 3-1s1.5 1 3 1c2 0 6-4 6-10 0-7-6-7-9-5z" fill="${color}" stroke="#a5182b" stroke-width="1"/>
+  <path d="M0-6c0-2 .5-3 1.5-4" stroke="#6d4424" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  <path d="M1.5-8c2-2 5-2 6 0-2 1.5-4 1.5-6 0z" fill="#2ecc71"/></g>`;
+const grapesShape = (cx, cy, s = 1) => `<g transform="translate(${cx} ${cy}) scale(${s})" fill="#8e44ad" stroke="#5e2a75" stroke-width=".9">
+  <path d="M0-9v-3" stroke="#6d4424" stroke-width="1.5"/><path d="M0-10c2-2 5-2 6 0-2 1-4 1-6 0z" fill="#2ecc71" stroke="none"/>
+  <circle cx="-4.5" cy="-6" r="2.6"/><circle cx="0" cy="-6" r="2.6"/><circle cx="4.5" cy="-6" r="2.6"/>
+  <circle cx="-2.3" cy="-1.5" r="2.6"/><circle cx="2.3" cy="-1.5" r="2.6"/><circle cx="0" cy="3" r="2.6"/></g>`;
+
+// Trinkglas: liq = [Farbe, Oberfläche] oder null (leer)
+const GLASS_PATH = 'M16 10h32l-3.5 47a3 3 0 0 1-3 2.8H22.5a3 3 0 0 1-3-2.8z';
+const drinkGlass = (liq, { level = 20, straw = null, ice = false, bubbles = null, top = '', extras = '' } = {}) => {
+  const w = 16 - (level - 10) * 0.0745 - 1.3;
+  let s = `<path d="${GLASS_PATH}" fill="#eaf5fc"/>`;
+  if (liq) s += `<path d="M${32 - w} ${level}H${32 + w}L44.3 56a2 2 0 0 1-2 1.8H21.7a2 2 0 0 1-2-1.8z" fill="${liq[0]}"/><ellipse cx="32" cy="${level}" rx="${w}" ry="2.2" fill="${liq[1]}"/>`;
+  if (ice) s += `<rect x="21" y="${level - 3}" width="9" height="9" rx="1.8" fill="#fff" opacity=".75" transform="rotate(-12 25.5 ${level + 1.5})"/><rect x="32" y="${level - 1}" width="9" height="9" rx="1.8" fill="#fff" opacity=".7" transform="rotate(10 36.5 ${level + 3.5})"/>`;
+  if (bubbles) s += [[24, 51, 1.5], [29, 43, 1.1], [37, 48, 1.6], [40, 37, 1], [26, 33, 1.3], [35, 30, 1]]
+    .filter(b => b[1] > level + 3).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${bubbles}" stroke-width="1.1"/>`).join('');
+  if (straw) s += `<path d="M37 ${level + 8}L45 2" stroke="${straw}" stroke-width="3.6" stroke-linecap="round"/>`;
+  s += top;
+  s += `<path d="${GLASS_PATH}" fill="none" stroke="#7f9fb5" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M19.8 14l2.4 38" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>`;
+  return iconSvg(s + extras);
+};
+
+Object.assign(ICONS, {
+  chair: iconSvg(`<rect x="19" y="36" width="4" height="20" rx="1" fill="#a8683a"/><rect x="41" y="36" width="4" height="20" rx="1" fill="#a8683a"/>
+    ${outlined(`<rect x="16" y="4" width="5" height="34" rx="2"/><rect x="43" y="4" width="5" height="34" rx="2"/>
+      <rect x="16" y="4" width="32" height="8" rx="2.5"/><rect x="16" y="18" width="32" height="4" rx="1.5"/>
+      <path d="M14 34h36l5 7H9z"/><rect x="9" y="40" width="46" height="5" rx="1.5"/>
+      <rect x="10" y="44" width="5" height="16" rx="1"/><rect x="49" y="44" width="5" height="16" rx="1"/>`, '#e0a467', '#8a5428')}
+    <path d="M15.5 35h33l3.5 5H12z" fill="#f2c48e"/><rect x="18" y="6" width="28" height="2.5" rx="1.2" fill="#f2c48e"/>`),
+
+  board: iconSvg(`${outlined(`<rect x="3" y="7" width="58" height="42" rx="2.5"/>`, '#a8683a', '#6d4424')}
+    <rect x="7" y="11" width="50" height="33" rx="1" fill="#2e6b4f"/>
+    <text x="32" y="33" text-anchor="middle" font-family="Chalkboard, 'Comic Sans MS', sans-serif" font-size="13" font-weight="700" fill="#f5f6fa">2+3=5</text>
+    <path d="M12 39c6-2 10 1 15-1" stroke="#f5f6fa" stroke-width="1.3" fill="none" opacity=".6" stroke-linecap="round"/>
+    <rect x="8" y="49" width="48" height="4" rx="1.5" fill="#8a5428"/>
+    <rect x="40" y="46.5" width="9" height="3" rx="1.2" fill="#fff"/><rect x="14" y="45.5" width="10" height="4.5" rx="1" fill="#fdcb6e"/>`),
+
+  water: drinkGlass(['#8ec9ff', '#c4e4ff'], { level: 18 }),
+  glass: drinkGlass(null, { extras: `<path d="M41.5 16l-1.6 22" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".9"/>` }),
+
+  sweater: iconSvg(`${outlined(`<path d="M23 7h18l11 5 9 28-9 4-6-18v32H18V26l-6 18-9-4 9-28z"/>`, '#e17055', '#a84a32')}
+    <path d="M23 7c2 5 5 7 9 7s7-2 9-7" fill="#c75a3e" stroke="#a84a32" stroke-width="1.5"/>
+    <path d="M18 53h28v5H18zM61 40l-9 4-1.1-3.3 9-4zM3 40l9 4 1.1-3.3-9-4z" fill="#c75a3e"/>
+    <path d="M18 31l4-4 4 4 4-4 4 4 4-4 4 4 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/>
+    <path d="M18 38l4-4 4 4 4-4 4 4 4-4 4 4 4-4" stroke="#fdcb6e" stroke-width="2" fill="none" stroke-linejoin="round"/>`),
+
+  beanie: iconSvg(`${outlined(`<path d="M10 44C10 24 19 14 32 14s22 10 22 30z"/>`, '#0984e3', '#0a5a9c')}
+    <path d="M14 31h36" stroke="#fff" stroke-width="4"/>
+    ${outlined(`<rect x="7" y="41" width="50" height="13" rx="3"/>`, '#0767b3', '#0a5a9c')}
+    <path d="M13 43.5v8M19 43.5v8M25 43.5v8M31 43.5v8M37 43.5v8M43 43.5v8M49 43.5v8" stroke="#0a5a9c" stroke-width="1.5" opacity=".7"/>
+    <circle cx="32" cy="11" r="7" fill="#f5f6fa" stroke="#b2bec3" stroke-width="1.5"/>`),
+
+  passport: iconSvg(`${outlined(`<rect x="13" y="5" width="38" height="54" rx="3"/>`, '#b71c1c', '#7f1010')}
+    <rect x="13" y="5" width="5" height="54" rx="2" fill="#8e1515"/>
+    <circle cx="34.5" cy="27" r="9" fill="none" stroke="#fdcb6e" stroke-width="2"/>
+    <ellipse cx="34.5" cy="27" rx="4" ry="9" fill="none" stroke="#fdcb6e" stroke-width="1.5"/>
+    <path d="M25.5 27h18M27 22h15M27 32h15" stroke="#fdcb6e" stroke-width="1.5"/>
+    <rect x="24" y="43" width="21" height="2.5" rx="1.2" fill="#fdcb6e"/><rect x="27" y="48.5" width="15" height="2" rx="1" fill="#fdcb6e" opacity=".7"/>`),
+
+  souvenir: iconSvg(`<circle cx="32" cy="27" r="22" fill="#d6effc" stroke="#7fb0cc" stroke-width="2"/>
+    <ellipse cx="32" cy="41" rx="16" ry="5" fill="#fff"/>
+    <path d="M21 39l11-20 11 20z" fill="#8395a7"/><path d="M28.4 26.4L32 19.5l3.6 6.9-1.6 1.2-2-2-2 2z" fill="#fff"/>
+    <g fill="#fff"><circle cx="19" cy="22" r="1.1"/><circle cx="25" cy="14" r="1"/><circle cx="41" cy="16" r="1.2"/><circle cx="45" cy="28" r="1"/><circle cx="17" cy="32" r="1"/><circle cx="37" cy="10" r=".9"/></g>
+    <path d="M18 18a16 16 0 0 1 9-7" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    ${outlined(`<path d="M14 46h36l4 13H10z"/>`, '#c0392b', '#7f1d14')}
+    <rect x="22" y="51" width="20" height="4" rx="1" fill="#fdcb6e"/>`),
+
+  gummybears: (() => {
+    const bear = (x, y, c, d, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})" fill="${c}" stroke="${d}" stroke-width="1.2" stroke-linejoin="round">
+      <circle cx="-4.5" cy="-11" r="2.6"/><circle cx="4.5" cy="-11" r="2.6"/>
+      <ellipse cx="-6" cy="3" rx="3" ry="4.2"/><ellipse cx="6" cy="3" rx="3" ry="4.2"/>
+      <ellipse cx="-4.5" cy="11" rx="3.4" ry="3"/><ellipse cx="4.5" cy="11" rx="3.4" ry="3"/>
+      <ellipse cx="0" cy="5" rx="6.5" ry="8"/><circle cx="0" cy="-7" r="6"/>
+      <ellipse cx="-2" cy="-9" rx="1.8" ry="1.2" fill="#fff" stroke="none" opacity=".6"/></g>`;
+    return iconSvg(bear(32, 25, '#fdcb6e', '#c9952c', 0) + bear(16, 39, '#e74c3c', '#a5182b', -12) + bear(48, 39, '#2ecc71', '#1e8c4e', 12));
+  })(),
+
+  brownie: iconSvg(`<ellipse cx="32" cy="52" rx="30" ry="8" fill="#fff" stroke="#a4b0be" stroke-width="1.8"/><ellipse cx="32" cy="52" rx="21" ry="5" fill="#f1f4f6"/>
+    <path d="M6 30l16-10h36l-16 10z" fill="#8d5a3b" stroke="#3e2213" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M42 30l16-10v18l-16 10z" fill="#55311b" stroke="#3e2213" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="6" y="30" width="36" height="18" fill="#6b3f24" stroke="#3e2213" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M15 27l5-2 4 2 6-3M31 25l5 1 6-3M22 22l4 1" stroke="#b07a55" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <g fill="#e0b07a" stroke="#8d5a3b" stroke-width=".8"><path d="M18 24c1-2 4-2 5 0-1 2-4 2-5 0z"/><path d="M33 22c1-2 4-2 5 0-1 2-4 2-5 0z"/><path d="M27 27c1-2 4-2 5 0-1 2-4 2-5 0z"/></g>
+    <g fill="#3b2010"><rect x="11" y="35" width="4" height="3" rx="1"/><rect x="22" y="41" width="4" height="3" rx="1"/><rect x="31" y="34" width="4" height="3" rx="1"/><rect x="16" y="43" width="3" height="2.5" rx="1"/></g>`),
+});
+/* --- Getränke & Süsses --- */
+// Tasse mit Henkel: liq = [Farbe, Oberfläche]
+const mugIcon = (cup, liq, extras = '', steam = true) => iconSvg(
+  (steam ? `<path d="M22 14c-3-3 3-5 0-9M31 13c-3-3 3-5 0-9M40 14c-3-3 3-5 0-9" stroke="#b2bec3" stroke-width="2" fill="none" stroke-linecap="round"/>` : '') +
+  outlined(`<path d="M42 27h5a8 8 0 0 1 0 16h-5v-5h5a3 3 0 0 0 0-6h-5z"/><path d="M10 20h36v30a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z"/>`, cup[0], cup[1], 3) +
+  `<ellipse cx="28" cy="21.5" rx="16" ry="3.2" fill="${liq[0]}"/><ellipse cx="28" cy="21" rx="12" ry="1.8" fill="${liq[1]}"/>` + extras);
+
+const cylinder = (x, y, w, h, side, topc, line) =>
+  `<path d="M${x} ${y}v${h}a${w / 2} ${w / 5} 0 0 0 ${w} 0v-${h}z" fill="${side}" stroke="${line}" stroke-width="1.3"/>
+   <ellipse cx="${x + w / 2}" cy="${y}" rx="${w / 2}" ry="${w / 5}" fill="${topc}" stroke="${line}" stroke-width="1.3"/>`;
+
+Object.assign(ICONS, {
+  orangejuice: drinkGlass(['#ff9f1a', '#ffc266'], { level: 16, extras: fruitSlice(46, 12, 8, '#e67e22', '#ffbe4d') }),
+  strawberryjuice: drinkGlass(['#e8384f', '#f47a8a'], { level: 16, extras: strawberryShape(47, 10, 1.15) }),
+  lemonade: drinkGlass(['#fff09a', '#fffbd6'], { level: 15, ice: true, bubbles: '#d4b52e', straw: '#e74c3c', extras: fruitSlice(46, 12, 8, '#f1c40f', '#fff176') }),
+  applejuice: drinkGlass(['#f6c344', '#fbe08f'], { level: 17, extras: appleShape(50, 49, 1.15) }),
+  grapejuice: drinkGlass(['#7d3c98', '#a569bd'], { level: 17, extras: grapesShape(50, 48, 1.2) }),
+  icedtea: drinkGlass(['#c0712b', '#dc9a5c'], { level: 15, ice: true, straw: '#2ecc71', extras: fruitSlice(46, 12, 7.5, '#f1c40f', '#fff176') }),
+  sparklingwater: drinkGlass(['#bfe3ff', '#e0f2ff'], { level: 16, bubbles: '#3d8fd1',
+    extras: `<g fill="none" stroke="#3d8fd1" stroke-width="1.1"><circle cx="27" cy="6" r="1.4"/><circle cx="33" cy="3" r="1.1"/><circle cx="38" cy="7" r="1.6"/><circle cx="30" cy="11" r="1"/><circle cx="36" cy="13" r="1.2"/><circle cx="25" cy="26" r="1.2"/><circle cx="39" cy="22" r="1.4"/></g>` }),
+  gingerale: drinkGlass(['#f0d27a', '#f8e6ad'], { level: 16, ice: true, bubbles: '#b8921f',
+    extras: `<path d="M41 52c2-4 6-5 9-3 1-3 5-4 7-1 2 2 1 5-2 6 1 3-2 5-5 4-3 2-7 1-8-2-2 0-2-3-1-4z" fill="#e8c38a" stroke="#a87b3d" stroke-width="1.3" stroke-linejoin="round"/><path d="M46 52l3 1M52 50l1 3" stroke="#a87b3d" stroke-width="1"/>` }),
+
+  cider: iconSvg(`${outlined(`<path d="M27 3h10v14c0 3 9 6 9 14v26a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V31c0-8 9-11 9-14z"/>`, '#c77d1e', '#7a4a10', 3)}
+    <rect x="26.5" y="2" width="11" height="5" rx="1.5" fill="#2d3436"/>
+    <rect x="20.5" y="34" width="23" height="18" rx="2" fill="#fff8e5" stroke="#7a4a10" stroke-width="1.2"/>
+    ${appleShape(32, 43.5, 0.75)}
+    <path d="M22 30c0-4 3-7 6-9" stroke="#f0b35a" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>`),
+
+  energydrink: iconSvg(`${outlined(`<path d="M19 10c0-2 3-3 13-3s13 1 13 3v44c0 2-3 3-13 3s-13-1-13-3z"/>`, '#2d3436', '#111', 3)}
+    <ellipse cx="32" cy="9" rx="12" ry="2.5" fill="#b2bec3"/><ellipse cx="32" cy="55" rx="12" ry="2.2" fill="#636e72"/>
+    <path d="M35 16l-9 17h6l-4 15 11-20h-6l5-12z" fill="#f9e14b" stroke="#b39b0e" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M22 14v38" stroke="#fff" stroke-width="2" opacity=".3" stroke-linecap="round"/>`),
+
+  milkshake: drinkGlass(['#f8a5c2', '#fbc8da'], { level: 13, straw: '#e74c3c',
+    extras: `<path d="M17 12c-3-5 3-9 7-6 1-5 8-6 10-1 3-4 10-2 9 3 4 0 5 5 2 6z" fill="#fff" stroke="#dfe4ea" stroke-width="1.5"/>
+      <circle cx="33" cy="3.5" r="3.2" fill="#d63031"/><path d="M33 .5c1-2 3-3 5-3" stroke="#2ecc71" stroke-width="1.2" fill="none"/>` }),
+
+  coconutwater: iconSvg(`${outlined(`<circle cx="30" cy="38" r="21"/>`, '#8d5a3b', '#4a2a17', 3)}
+    <path d="M14 30c4-3 8-2 10 0M20 46c3 2 7 2 9 0M36 52c3-1 6-3 7-6M40 26c3 0 6 2 7 5" stroke="#5a341d" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="34" cy="22" rx="6" ry="3" fill="#fdf5e6" stroke="#4a2a17" stroke-width="1.2"/>
+    <path d="M35 22L44 3" stroke="#00b894" stroke-width="3.5" stroke-linecap="round"/>`),
+
+  hotchocolate: mugIcon(['#e17055', '#a84a32'], ['#6b3f24', '#8d5a3b'],
+    `<path d="M14 21c-2-5 4-8 7-5 1-4 8-5 9 0 2-4 9-3 9 1 3 0 4 4 1 5z" fill="#fff" stroke="#dfe4ea" stroke-width="1.5"/>
+     <rect x="21" y="13" width="5" height="4" rx="1.2" fill="#fbc8da" transform="rotate(-15 23.5 15)"/><rect x="30" y="12" width="5" height="4" rx="1.2" fill="#fff" stroke="#dfe4ea" transform="rotate(12 32.5 14)"/>`),
+
+  herbaltea: mugIcon(['#a8e6cf', '#3f9a77'], ['#c99a3c', '#e3bd6a'],
+    `<path d="M40 22l4 12" stroke="#b2bec3" stroke-width="1.2"/><rect x="41" y="33" width="7" height="8" rx="1" fill="#fff" stroke="#b2bec3" stroke-width="1.2" transform="rotate(-15 44.5 37)"/>
+     <path d="M14 46c4-8 12-8 14-2-6 4-11 4-14 2zM24 50c3-7 10-8 12-3-4 4-9 5-12 3z" fill="#2ecc71" stroke="#1e8c4e" stroke-width="1.2"/>`),
+
+  muffin: iconSvg(`${outlined(`<path d="M14 34h36l-5 24H19z"/>`, '#74b9ff', '#2f6aa8', 3)}
+    <path d="M20 34l3 24M26 34l1.5 24M32 34v24M38 34l-1.5 24M44 34l-3 24" stroke="#2f6aa8" stroke-width="1.2"/>
+    ${outlined(`<path d="M10 36c-2-12 8-22 22-22s24 10 22 22c-6 2-38 2-44 0z"/>`, '#d4955a', '#8a5428', 3)}
+    <path d="M18 22c4-4 10-5 14-4" stroke="#e8b47e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <g fill="#5b3c88"><circle cx="22" cy="28" r="2.4"/><circle cx="33" cy="23" r="2.4"/><circle cx="42" cy="29" r="2.4"/><circle cx="29" cy="32" r="2"/><circle cx="16" cy="33" r="1.8"/></g>`),
+
+  marshmallow: iconSvg(cylinder(7, 36, 22, 18, '#f78fb3', '#fbc4d8', '#b8456f') + cylinder(35, 36, 22, 18, '#f5f6fa', '#ffffff', '#7f8c8d') +
+    cylinder(21, 15, 22, 18, '#ffd6a5', '#ffe9cc', '#c08a3e')),
+
+  toffee: iconSvg(`<path d="M18 32L4 20l3 12-3 12z" fill="#f6d365" stroke="#b7862a" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M46 32l14-12-3 12 3 12z" fill="#f6d365" stroke="#b7862a" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M8 26l6 6-6 6M56 26l-6 6 6 6" stroke="#b7862a" stroke-width="1" fill="none"/>
+    ${outlined(`<rect x="15" y="20" width="34" height="24" rx="8"/>`, '#a0622d', '#5e3412', 3)}
+    <path d="M20 26c6-3 18-3 24 0" stroke="#d39a5c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <rect x="15" y="20" width="34" height="24" rx="8" fill="#f6d365" opacity=".25"/>`),
+
+  caramel: iconSvg(`${outlined(`<path d="M16 16h32v38a5 5 0 0 1-5 5H21a5 5 0 0 1-5-5z"/>`, '#eaf5fc', '#7f9fb5', 3)}
+    <path d="M18 26h28v28a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3z" fill="#d68a2e"/>
+    <path d="M18 26h28" stroke="#f5b66a" stroke-width="2.5"/>
+    ${outlined(`<rect x="13" y="9" width="38" height="8" rx="2"/>`, '#e74c3c', '#a5182b', 2.5)}
+    <path d="M22 17c0 5-2 8-1 12 .8 3 3.5 3 3.5 0 0-4-1-8 0-12zM38 17c0 3 1 5 0 8-.8 2.5 2.5 2.5 2.5 0 0-3 .5-5-.5-8z" fill="#d68a2e" stroke="#9c5a14" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M21 30v20" stroke="#fff" stroke-width="2" opacity=".45" stroke-linecap="round"/>`),
+
+  cheesecake: iconSvg(`<path d="M6 50l50-10v8L6 58z" fill="#c68b59" stroke="#7a4a22" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M6 30l50-10v20L6 50z" fill="#fff3c4" stroke="#c9a227" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M6 30l50-10L40 12 4 24z" fill="#ffe9a0" stroke="#c9a227" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M4 24l2 6v28l-2-4z" fill="#f2dc8c"/>
+    <path d="M10 25c6-1 10 2 16-1s12-2 18-6" stroke="#d63031" stroke-width="4" fill="none" stroke-linecap="round"/>
+    ${strawberryShape(30, 15, 0.9)}`),
+
+  cottoncandy: iconSvg(`<path d="M28 40l4 22 4-22z" fill="#f5f6fa" stroke="#b2bec3" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M30 44l2 12" stroke="#74b9ff" stroke-width="1.5"/>
+    ${outlined(`<circle cx="32" cy="24" r="14"/><circle cx="20" cy="28" r="10"/><circle cx="44" cy="28" r="10"/><circle cx="25" cy="14" r="9"/><circle cx="40" cy="14" r="9"/><circle cx="32" cy="36" r="9"/>`, '#fd9fc6', '#d9649a', 2.5)}
+    <path d="M22 16c2-3 6-4 9-3M40 24c3 0 5 2 6 4M24 30c2 2 5 2 7 1" stroke="#ffd1e6" stroke-width="2" fill="none" stroke-linecap="round"/>`),
+
+  fudge: iconSvg((() => {
+    const cube = (x, y) => `<path d="M${x} ${y}l9-6h18l-9 6z" fill="#e0b080" stroke="#7a4a22" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M${x + 18} ${y}l9-6v14l-9 6z" fill="#a8703f" stroke="#7a4a22" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="${x}" y="${y}" width="18" height="14" fill="#c68b59" stroke="#7a4a22" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M${x + 5} ${y - 2.5}c3-2 6 1 9-1" stroke="#7a4a22" stroke-width="1.2" fill="none"/>`;
+    return cube(6, 42) + cube(30, 44) + cube(17, 24);
+  })()),
+
+  shortbread: iconSvg((() => {
+    const bar = (y, rot) => `<g transform="rotate(${rot} 32 ${y})">${outlined(`<rect x="8" y="${y - 7}" width="48" height="14" rx="2.5"/>`, '#f5d48f', '#b7862a', 2.5)}
+      <g fill="#c9952c">${[16, 24, 32, 40, 48].map(x => `<circle cx="${x}" cy="${y - 2}" r="1"/><circle cx="${x}" cy="${y + 3}" r="1"/>`).join('')}</g></g>`;
+    return bar(48, -4) + bar(32, 3) + bar(16, -6);
+  })()),
+
+  meringue: iconSvg((() => {
+    const kiss = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})">${outlined(`<path d="M-12 8c-4-1-4-6 0-8-3-4 2-8 6-6 0-5 6-8 8-3 4-2 8 2 6 6 4 2 4 7 0 8z"/><path d="M0-9c1-4 2-6 4-8"/>`, c, '#a8927c', 2.4)}
+      <path d="M-8 3c4 2 10 2 14-1M-4-3c3 1 6 1 8-1" stroke="#e8ddd2" stroke-width="1.3" fill="none"/></g>`;
+    return kiss(20, 44, 1.15, '#fffaf2') + kiss(44, 46, 1.05, '#ffe4ec') + kiss(32, 26, 1.1, '#fffaf2');
+  })()),
+});
+/* --- Körperteile: Figur mit markierter Stelle --- */
+const RING = (cx, cy, rx, ry = rx) =>
+  `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#ffeaa7" fill-opacity=".45" stroke="#e17055" stroke-width="2.6"/>`;
+const smallFace = (cx, cy) =>
+  `<circle cx="${cx - 3.5}" cy="${cy + 1}" r="1.3" fill="#2d3436"/><circle cx="${cx + 3.5}" cy="${cy + 1}" r="1.3" fill="#2d3436"/>
+   <path d="M${cx - 3} ${cy + 5}c2 1.6 4 1.6 6 0" stroke="#2d3436" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+const bustIcon = ring => iconSvg(`<rect x="27.5" y="20" width="9" height="12" fill="${SKIN}"/>
+  <path d="M6 64V45c0-9 7-15 16-15h20c9 0 16 6 16 15v19z" fill="#0984e3"/>
+  <path d="M25 30l7 7 7-7z" fill="${SKIN}"/><path d="M6 58h52v6H6z" fill="#2d3436" opacity=".85"/>
+  <circle cx="32" cy="13" r="10" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1.2"/>
+  <path d="M22 12.5a10 10 0 0 1 20 0c-6-5-14-5-20 0z" fill="#6d4424"/>${smallFace(32, 13)}${ring}`);
+const faceIcon = (ring, hair = '#6d4424', longHair = false) => iconSvg(
+  (longHair ? `<path d="M9 30c0-18 10-26 23-26s23 8 23 26v26l-8-4V32H17v20l-8 4z" fill="${hair}"/>` : '') +
+  `<circle cx="10.5" cy="35" r="5" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1.2"/><circle cx="53.5" cy="35" r="5" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1.2"/>
+   <ellipse cx="32" cy="35" rx="21" ry="23" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1.5"/>
+   <path d="M11 30c0-15 9-23 21-23s21 8 21 23c-5-7-12-11-21-11s-16 4-21 11z" fill="${hair}"/>
+   <circle cx="24" cy="34" r="2.6" fill="#2d3436"/><circle cx="40" cy="34" r="2.6" fill="#2d3436"/>
+   <circle cx="25" cy="33" r=".9" fill="#fff"/><circle cx="41" cy="33" r=".9" fill="#fff"/>
+   <path d="M32 37c-2 4-2 6 1 6.5" stroke="${SKIN_LINE}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+   <path d="M25 48c4.5 3.5 9.5 3.5 14 0" stroke="#c0392b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+   <circle cx="20" cy="43" r="3" fill="#ff9aa2" opacity=".5"/><circle cx="44" cy="43" r="3" fill="#ff9aa2" opacity=".5"/>${ring}`);
+const limb = (d, w) => `<path d="${d}" stroke="${SKIN_LINE}" stroke-width="${w + 2.5}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="${d}" stroke="${SKIN}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+
+/* --- Kalender-Bilder --- */
+const calFrame = body => `${outlined(`<rect x="4" y="10" width="56" height="48" rx="4"/>`, '#fff', '#8395a7', 2.5)}
+  <path d="M4 14a4 4 0 0 1 4-4h48a4 4 0 0 1 4 4v8H4z" fill="#e74c3c"/>
+  <rect x="15" y="5" width="4" height="10" rx="2" fill="#636e72"/><rect x="45" y="5" width="4" height="10" rx="2" fill="#636e72"/>${body}`;
+// Woche als 7 Felder; sel = Liste der markierten Tage (0 = Montag)
+const weekIcon = (sel, color = '#0984e3') => iconSvg(calFrame(
+  [0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="${8 + i * 7}" y="28" width="6" height="16" rx="1.5" fill="${sel.includes(i) ? color : (i > 4 ? '#ffd6d6' : '#dfe6e9')}"/>`).join('') +
+  (sel.length === 1 ? `<path d="M${11 + sel[0] * 7} 46l-3.5 6h7z" fill="${color}"/>` : '')));
+// Gestern / Heute / Morgen: drei grosse Felder
+const dayTriple = which => iconSvg(calFrame(
+  [0, 1, 2].map(i => `<rect x="${8 + i * 17}" y="27" width="14" height="18" rx="2.5" fill="${i === which ? (which === 1 ? '#f39c12' : '#0984e3') : '#dfe6e9'}" ${i === 1 && which !== 1 ? 'stroke="#f39c12" stroke-width="2"' : ''}/>`).join('') +
+  (which === 1 ? `<circle cx="32" cy="36" r="4" fill="#ffeaa7"/><path d="M32 29.5v2M32 40.5v2M25.5 36h2M36.5 36h2" stroke="#ffeaa7" stroke-width="1.6" stroke-linecap="round"/>` : '') +
+  (which === 2 ? `<path d="M30 52h16" stroke="#0984e3" stroke-width="2.6" stroke-linecap="round"/><path d="M45 48l5 4-5 4z" fill="#0984e3"/>` : '') +
+  (which === 0 ? `<path d="M34 52H18" stroke="#0984e3" stroke-width="2.6" stroke-linecap="round"/><path d="M19 48l-5 4 5 4z" fill="#0984e3"/>` : '')));
+
+Object.assign(ICONS, {
+  hair: faceIcon(`<g transform="rotate(-28 43 13)"><rect x="31" y="5" width="25" height="6" rx="2" fill="#74b9ff" stroke="#2f6aa8" stroke-width="1.3"/>
+    ${[33.5, 37, 40.5, 44, 47.5, 51, 54.5].map(x => `<rect x="${x - 0.9}" y="10" width="1.8" height="7" rx=".8" fill="#74b9ff" stroke="#2f6aa8" stroke-width=".8"/>`).join('')}</g>
+    <path d="M16 22c3-5 7-8 12-9M38 13c5 1 9 4 11 9" stroke="#f39c5a" stroke-width="1.6" fill="none" stroke-linecap="round"/>`, '#d35400', true),
+  forehead: faceIcon(RING(32, 25, 12, 5)),
+  chin: faceIcon(RING(32, 54, 8, 4.5)),
+  neck: bustIcon(RING(32, 26, 7, 5)),
+  shoulder: bustIcon(RING(13, 37, 7, 6)),
+  chest: bustIcon(RING(32, 42, 13, 7)),
+  stomach: bustIcon(`<circle cx="32" cy="52" r="1.2" fill="#0a5a9c"/>` + RING(32, 51, 11, 6)),
+  back: iconSvg(`<rect x="27.5" y="20" width="9" height="12" fill="${SKIN}"/>
+    <path d="M6 64V45c0-9 7-15 16-15h20c9 0 16 6 16 15v19z" fill="#0984e3"/><path d="M6 58h52v6H6z" fill="#2d3436" opacity=".85"/>
+    <path d="M32 32v26" stroke="#0a5a9c" stroke-width="1.2" opacity=".5"/>
+    <circle cx="21.5" cy="14" r="3" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1"/><circle cx="42.5" cy="14" r="3" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1"/>
+    <circle cx="32" cy="13" r="10.5" fill="#6d4424"/><path d="M26 8c3-2 9-2 12 0" stroke="#8d5a3b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    ${RING(32, 45, 13, 9)}`),
+  knee: iconSvg(`<path d="M6 4h24l3 17H9z" fill="#0984e3"/>${limb('M20 18L36 38L31 55', 12)}
+    <path d="M22 54c3-2 10-2 13 0 6 1 11 3 11 6H22z" fill="#e74c3c" stroke="#a5182b" stroke-width="1.3" stroke-linejoin="round"/>${RING(36, 38, 8)}`),
+  ankle: iconSvg(`<path d="M18 2h22v8H18z" fill="#0984e3"/>${limb('M29 8L30 40', 13)}
+    ${outlined(`<path d="M23 38c0 8 2 14 6 16h23c4 0 6-3 4-6-2-3-10-4-16-6-4-2-6-6-6-10z"/>`, SKIN, SKIN_LINE, 2.5)}
+    <path d="M47 50v3M51 50v3" stroke="${SKIN_LINE}" stroke-width="1" />${RING(31, 42, 8)}`),
+  elbow: iconSvg(`<path d="M2 40h16v14H2z" fill="#0984e3"/>${limb('M16 47H36L46 20', 11)}
+    <circle cx="47" cy="15" r="7" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1.5"/>${RING(37, 47, 8)}`),
+
+  monday: weekIcon([0]), tuesday: weekIcon([1]), wednesday: weekIcon([2]), thursday: weekIcon([3]),
+  friday: weekIcon([4]), saturday: weekIcon([5], '#e84393'), sunday: weekIcon([6], '#e84393'),
+  yesterday: dayTriple(0), today: dayTriple(1), tomorrow: dayTriple(2),
+  week: iconSvg(calFrame([0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="${8 + i * 7}" y="28" width="6" height="16" rx="1.5" fill="${i > 4 ? '#e84393' : '#0984e3'}"/>`).join('') +
+    `<path d="M8 48v3h48v-3" stroke="#0984e3" stroke-width="2" fill="none" stroke-linejoin="round"/>`)),
+  weekend: weekIcon([5, 6], '#e84393'),
+  month: iconSvg(calFrame(Array.from({ length: 35 }, (_, k) => {
+    const r = Math.floor(k / 7), c = k % 7;
+    return `<rect x="${8 + c * 7}" y="${25.5 + r * 6}" width="6" height="5" rx="1" fill="${k === 17 ? '#0984e3' : (c > 4 ? '#ffd6d6' : '#dfe6e9')}"/>`;
+  }).join(''))),
+  year: iconSvg(Array.from({ length: 12 }, (_, k) => {
+    const x = 3.5 + (k % 4) * 15, y = 5.5 + Math.floor(k / 4) * 19;
+    return `<rect x="${x}" y="${y}" width="12" height="15" rx="2" fill="#fff" stroke="#8395a7" stroke-width="1.5"/>
+      <path d="M${x} ${y + 2}a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2.5H${x}z" fill="${['#74b9ff', '#a29bfe', '#55efc4', '#fdcb6e'][Math.floor(k / 3)]}"/>
+      <path d="M${x + 2.5} ${y + 7.5}h7M${x + 2.5} ${y + 10}h7M${x + 2.5} ${y + 12.5}h5" stroke="#b2bec3" stroke-width="1.2"/>`;
+  }).join('')),
+  holiday: iconSvg(calFrame(`<text x="32" y="50" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24" font-weight="800" fill="#e74c3c">1</text>
+    <path d="M10 22l4 6 4-6M18 22l4 6 4-6M26 22l4 6 4-6M34 22l4 6 4-6M42 22l4 6 4-6" fill="none"/>
+    <g><path d="M8 24l4 7 4-7z" fill="#fdcb6e"/><path d="M17 25l4 7 4-7z" fill="#00b894"/><path d="M26 25.5l4 7 4-7z" fill="#0984e3"/><path d="M35 25.5l4 7 4-7z" fill="#e84393"/><path d="M44 25l4 7 4-7z" fill="#6c5ce7"/></g>
+    <path d="M8 24c10 3 38 3 48 0" stroke="#636e72" stroke-width="1" fill="none"/>`)),
+  afternoon: iconSvg(`<rect x="3" y="6" width="58" height="52" rx="6" fill="#bfe6ff"/>
+    <circle cx="44" cy="20" r="7" fill="#fdcb6e"/><path d="M44 8v3M44 29v3M32 20h3M53 20h3M35.5 11.5l2 2M50.5 26.5l2 2M52.5 11.5l-2 2M37.5 26.5l-2 2" stroke="#f39c12" stroke-width="2" stroke-linecap="round"/>
+    <path d="M10 22c0-3 3-5 6-4 1-3 6-3 7 0 3 0 4 3 2 4z" fill="#fff"/>
+    <path d="M3 42c10-8 20-8 30-2s20 4 28-2v14a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6z" fill="#55c57a"/>
+    <path d="M3 50c12-5 26-5 38 0s14 2 20-1v3a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6z" fill="#3fae64"/>`),
+});
+/* --- Fussball & Sport: Figuren --- */
+const soccerBall = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#2d3436" stroke-width="1.5"/>
+  <path d="M${cx} ${cy - r * 0.45}l${r * 0.43} ${r * 0.31}-${r * 0.16} ${r * 0.5}h-${r * 0.54}l-${r * 0.16}-${r * 0.5}z" fill="#2d3436"/>
+  <path d="M${cx} ${cy - r * 0.45}V${cy - r}M${cx + r * 0.43} ${cy - r * 0.14}l${r * 0.5}-${r * 0.16}M${cx + r * 0.27} ${cy + r * 0.36}l${r * 0.3} ${r * 0.45}M${cx - r * 0.27} ${cy + r * 0.36}l-${r * 0.3} ${r * 0.45}M${cx - r * 0.43} ${cy - r * 0.14}l-${r * 0.5}-${r * 0.16}" stroke="#2d3436" stroke-width="1"/>`;
+const jerseyPath = 'M20 22h24l8 6-4 6-4-2v14H20V32l-4 2-4-6z';
+const kidPlayer = (jersey, dark, { arms = 'down', number = '', medal = false } = {}) => {
+  const armL = arms === 'up' ? 'M15 27L9 12' : 'M14 32L11 42';
+  const armR = arms === 'up' ? 'M49 27L55 12' : 'M50 32L53 42';
+  return `${limb(armL, 4.5)}${limb(armR, 4.5)}
+    <rect x="28.5" y="18" width="7" height="6" fill="${SKIN}"/>
+    ${outlined(`<path d="${jerseyPath}"/>`, jersey, dark, 2.5)}
+    ${number ? `<text x="32" y="40" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="800" fill="#fff">${number}</text>` : ''}
+    ${medal ? `<path d="M26 22l6 10 6-10" stroke="#e74c3c" stroke-width="2.2" fill="none"/><circle cx="32" cy="34" r="4" fill="#fdcb6e" stroke="#c9952c" stroke-width="1.2"/>` : ''}
+    <rect x="20" y="45" width="24" height="8" rx="1.5" fill="#fff" stroke="#b2bec3" stroke-width="1.2"/>
+    ${limb('M26 53v5', 5)}${limb('M38 53v5', 5)}
+    <rect x="23.5" y="55" width="5" height="4" fill="${jersey}"/><rect x="35.5" y="55" width="5" height="4" fill="${jersey}"/>
+    <ellipse cx="25" cy="60.5" rx="4.5" ry="2.5" fill="#2d3436"/><ellipse cx="39" cy="60.5" rx="4.5" ry="2.5" fill="#2d3436"/>
+    ${kidHead(32, 12, 8)}<path d="M28.5 15c2 1.6 5 1.6 7 0" stroke="#2d3436" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
+};
+
+Object.assign(ICONS, {
+  player: iconSvg(kidPlayer('#e74c3c', '#a5182b', { number: '10' }) + soccerBall(51, 56, 6.5)),
+
+  goalkeeper: iconSvg(`<path d="M4 62V5h56v57" fill="none" stroke="#2d3436" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M4 62V5h56v57" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M14 7v55M24 7v55M34 7v55M44 7v55M54 7v55M6 15h52M6 25h52M6 35h52M6 45h52M6 55h52" stroke="#dfe6e9" stroke-width=".8"/>
+    ${kidPlayer('#2ecc71', '#1e8c4e', { arms: 'up', number: '1' })}
+    <circle cx="9" cy="10" r="5" fill="#fdcb6e" stroke="#c9952c" stroke-width="1.3"/><circle cx="55" cy="10" r="5" fill="#fdcb6e" stroke="#c9952c" stroke-width="1.3"/>`),
+
+  team: iconSvg((() => {
+    const mate = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">
+      ${outlined(`<path d="M-11 22v-9c0-5 4-8 9-8h4c5 0 9 3 9 8v9z"/>`, '#0984e3', '#0a5a9c', 2)}
+      <path d="M-3 5l3 4 3-4" fill="${SKIN}"/>${kidHead(0, -3, 7)}
+      <path d="M-2.5 0c1.5 1.2 3.5 1.2 5 0" stroke="#2d3436" stroke-width="1" fill="none" stroke-linecap="round"/></g>`;
+    return mate(14, 36, 1.05) + mate(50, 36, 1.05) + mate(32, 38, 1.2) + `<rect x="0" y="60" width="64" height="4" fill="#55c57a"/>`;
+  })()),
+
+  header: iconSvg(`${outlined(`<path d="M8 64v-8c0-8 7-13 16-13h16c9 0 16 5 16 13v8z"/>`, '#e74c3c', '#a5182b', 2.5)}
+    <rect x="27" y="38" width="10" height="7" fill="${SKIN}"/>
+    <circle cx="32" cy="30" r="12" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1.3"/>
+    <path d="M20 29.5a12 12 0 0 1 24 0c-7-6-17-6-24 0z" fill="#6d4424"/>
+    <circle cx="28" cy="29" r="1.6" fill="#2d3436"/><circle cx="36" cy="29" r="1.6" fill="#2d3436"/>
+    <circle cx="28.5" cy="28.3" r=".5" fill="#fff"/><circle cx="36.5" cy="28.3" r=".5" fill="#fff"/>
+    <ellipse cx="32" cy="36" rx="2.5" ry="2" fill="#c0392b"/>
+    ${soccerBall(35, 10.5, 8.5)}
+    <path d="M46 5l6-2M47 11h7M45 16l6 3" stroke="#636e72" stroke-width="1.8" stroke-linecap="round"/>`),
+
+  tackle: iconSvg(`<rect x="0" y="55" width="64" height="9" fill="#55c57a"/>
+    <circle cx="22" cy="55" r="4" fill="#c8b79a" opacity=".8"/><circle cx="28" cy="56" r="3" fill="#c8b79a" opacity=".7"/><circle cx="16" cy="57" r="2.6" fill="#c8b79a" opacity=".7"/>
+    ${limb('M18 37L10 52', 4.5)}
+    ${limb('M37 46L42 37L48 41', 5)}<ellipse cx="50" cy="42" rx="4" ry="2.4" fill="#2d3436" transform="rotate(30 50 42)"/>
+    ${limb('M37 46L51 52', 5.5)}<ellipse cx="53.5" cy="53" rx="4.5" ry="2.6" fill="#2d3436" transform="rotate(15 53.5 53)"/>
+    <g transform="rotate(28 24 40)">${outlined(`<rect x="13" y="33" width="22" height="13" rx="4"/>`, '#e74c3c', '#a5182b', 2.5)}
+      <rect x="33" y="34" width="8" height="11" rx="2" fill="#fff" stroke="#b2bec3" stroke-width="1.2"/></g>
+    ${kidHead(11, 28, 7)}
+    ${soccerBall(58, 46, 5.5)}<path d="M57 37l1-3M62 39l2-2" stroke="#636e72" stroke-width="1.5" stroke-linecap="round"/>`),
+
+  victory: iconSvg(kidPlayer('#0984e3', '#0a5a9c', { arms: 'up', medal: true }) +
+    `<circle cx="9" cy="10" r="3.5" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1.2"/><circle cx="55" cy="10" r="3.5" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1.2"/>
+     <g><rect x="18" y="3" width="3" height="3" fill="#e84393" transform="rotate(20 19.5 4.5)"/><rect x="44" y="4" width="3" height="3" fill="#fdcb6e" transform="rotate(-25 45.5 5.5)"/>
+     <rect x="4" y="26" width="3" height="3" fill="#00b894" transform="rotate(35 5.5 27.5)"/><rect x="57" y="27" width="3" height="3" fill="#6c5ce7" transform="rotate(-15 58.5 28.5)"/>
+     <circle cx="26" cy="2.5" r="1.4" fill="#0984e3"/><circle cx="38" cy="2.5" r="1.4" fill="#e74c3c"/></g>`),
+
+  kick: iconSvg(`<path d="M2 2h20l3 14H5z" fill="#e74c3c"/>${limb('M14 12L24 34L36 42', 11)}
+    <path d="M30 37l12 2c4 1 5 6 1 7l-14-1c-3 0-4-6 1-8z" fill="#2d3436"/>
+    ${soccerBall(52, 42, 9)}
+    <path d="M6 30c2 6 6 10 12 13M3 38c3 5 7 8 12 10" stroke="#b2bec3" stroke-width="2" fill="none" stroke-linecap="round"/>`),
+
+  catch: iconSvg(`${soccerBall(32, 26, 12)}
+    ${outlined(`<path d="M6 54c-2-10 0-20 6-26 3-3 7-1 6 3l-2 8c4-4 8-4 9 0 1 3-1 6-3 9-3 4-5 8-6 12z"/>`, SKIN, SKIN_LINE, 2.2)}
+    ${outlined(`<path d="M58 54c2-10 0-20-6-26-3-3-7-1-6 3l2 8c-4-4-8-4-9 0-1 3 1 6 3 9 3 4 5 8 6 12z"/>`, SKIN, SKIN_LINE, 2.2)}
+    <path d="M4 56h14M46 56h14" stroke="#0984e3" stroke-width="6" stroke-linecap="round"/>
+    <path d="M14 8l-4-4M50 8l4-4M32 6V1" stroke="#fdcb6e" stroke-width="2.2" stroke-linecap="round"/>`),
+
+  score: iconSvg(`<path d="M8 58V12h48v46" fill="#eef2f5"/>
+    <path d="M16 12v46M24 12v46M32 12v46M40 12v46M48 12v46M8 20h48M8 28h48M8 36h48M8 44h48M8 52h48" stroke="#b2bec3" stroke-width=".9"/>
+    <path d="M7 59V11h50v48" fill="none" stroke="#2d3436" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M7 59V11h50v48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M30 22c3-3 9-3 12 0M28 40c4 4 12 4 16 0" stroke="#95a5a6" stroke-width="1.4" fill="none"/>
+    ${soccerBall(36, 31, 8.5)}
+    <path d="M4 63l20-24" stroke="#e17055" stroke-width="2.2" stroke-dasharray="3.5 2.5" stroke-linecap="round"/>
+    <path d="M18 8l2-5 2 5 5 .5-4 3 1.5 5-4.5-3-4.5 3 1.5-5-4-3z" fill="#fdcb6e" stroke="#c9952c" stroke-width="1"/>`),
+});
+/* --- Fussball & Sport: Spielfeld und Symbole --- */
+// Spielfeld von oben; eigenes Tor unten, gegnerisches Tor oben
+const pitch = inner => iconSvg(`<rect x="5" y="3" width="54" height="58" rx="3" fill="#55c57a" stroke="#2e8b57" stroke-width="2"/>
+  <g fill="none" stroke="#fff" stroke-width="1.5" opacity=".9"><rect x="8" y="6" width="48" height="52"/><path d="M8 32h48"/><circle cx="32" cy="32" r="7"/>
+  <rect x="20" y="6" width="24" height="9"/><rect x="20" y="49" width="24" height="9"/></g>
+  <rect x="26" y="3.5" width="12" height="3" fill="#fff"/><rect x="26" y="57.5" width="12" height="3" fill="#fff"/>${inner}`);
+const shirt = (x, y, c = '#0984e3', d = '#0a5a9c', s = 1) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-3 -6h6l5 3-2.5 4-2.5-1.5V7h-9V-0.5L-8 1l-2.5-4z" fill="${c}" stroke="${d}" stroke-width="1.3" stroke-linejoin="round"/>`;
+const zone = (y, h) => `<rect x="8" y="${y}" width="48" height="${h}" fill="#ffeaa7" opacity=".55"/>`;
+
+Object.assign(ICONS, {
+  defender: pitch(zone(40, 18) + shirt(32, 47, '#0984e3', '#0a5a9c', 1.5) + `<path d="M22 46l-6 0M42 46h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`),
+  midfielder: pitch(zone(24, 16) + shirt(32, 32, '#0984e3', '#0a5a9c', 1.5)),
+  striker: pitch(zone(6, 18) + shirt(30, 17, '#0984e3', '#0a5a9c', 1.5) + `<circle cx="40" cy="10" r="3" fill="#fff" stroke="#2d3436" stroke-width="1"/>`),
+  formation: pitch([[32, 54], [16, 46], [26, 46], [38, 46], [48, 46], [16, 34], [26, 36], [38, 36], [48, 34], [26, 22], [38, 22]]
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#0984e3" stroke="#fff" stroke-width="1.3"/>`).join('') +
+    `<path d="M26 22c4-6 8-6 12 0" stroke="#fdcb6e" stroke-width="1.6" fill="none" stroke-dasharray="2 2"/>`),
+
+  corner: iconSvg(`<rect x="0" y="0" width="64" height="64" rx="6" fill="#55c57a"/>
+    <path d="M10 64V54h54" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <path d="M10 42a12 12 0 0 1 12 12" fill="none" stroke="#fff" stroke-width="2"/>
+    <path d="M10 54V12" stroke="#2d3436" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M11 12l18 6-18 6z" fill="#fdcb6e" stroke="#c9952c" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M11 12l9 3v6l-9 3z" fill="#e74c3c"/>
+    ${soccerBall(18, 47, 5.5)}
+    <path d="M26 42c10-10 20-14 32-14" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="3 3"/><path d="M57 25l4 3-4 3z" fill="#fff"/>`),
+
+  freekick: iconSvg(`<rect x="0" y="0" width="64" height="64" rx="6" fill="#55c57a"/>
+    <path d="M14 14V4h36v10" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M18 4v10M24 4v10M30 4v10M36 4v10M42 4v10M46 4v10M14 8h36" stroke="#fff" stroke-width=".7" opacity=".6"/>
+    ${[22, 32, 42].map(x => `${outlined(`<rect x="${x - 4}" y="28" width="8" height="13" rx="2.5"/>`, '#e74c3c', '#a5182b', 2)}<circle cx="${x}" cy="24" r="3.5" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1"/><path d="M${x - 2} 41v5M${x + 2} 41v5" stroke="${SKIN}" stroke-width="2.2"/>`).join('')}
+    ${soccerBall(32, 56, 5)}
+    <path d="M36 51c14-6 16-24 8-38" stroke="#fdcb6e" stroke-width="2.2" fill="none" stroke-dasharray="3.5 2.5" stroke-linecap="round"/>
+    <path d="M40.5 15l3-6 3.5 5.5z" fill="#fdcb6e"/>`),
+
+  tournament: iconSvg(`<g fill="none" stroke="#636e72" stroke-width="2.2" stroke-linejoin="round">
+      <path d="M14 8h8v10h-8M14 28h8V18M14 36h8v10h-8M14 56h8V46M22 18h10v14h-10M22 46h10V32"/><path d="M32 32h6"/></g>
+    ${[8, 28, 36, 56].map((y, i) => `<rect x="3" y="${y - 4}" width="11" height="8" rx="2" fill="${['#e74c3c', '#0984e3', '#00b894', '#6c5ce7'][i]}"/>`).join('')}
+    <path d="M42 18h16v6c0 6-3 10-8 10s-8-4-8-10z" fill="#fdcb6e" stroke="#c9952c" stroke-width="1.6"/>
+    <path d="M42 20h-3c0 5 2 7 4 7M58 20h3c0 5-2 7-4 7" fill="none" stroke="#c9952c" stroke-width="1.6"/>
+    <rect x="48" y="34" width="4" height="6" fill="#fdcb6e" stroke="#c9952c" stroke-width="1.2"/>
+    <rect x="44" y="40" width="12" height="5" rx="1.2" fill="#a0643a" stroke="#6d4424" stroke-width="1.2"/>`),
+
+  competition: iconSvg(`${outlined(`<rect x="22" y="22" width="20" height="38"/><rect x="3" y="34" width="19" height="26"/><rect x="42" y="42" width="19" height="18"/>`, '#dfe6e9', '#8395a7', 2.5)}
+    <rect x="22" y="22" width="20" height="5" fill="#fdcb6e"/><rect x="3" y="34" width="19" height="5" fill="#b2bec3"/><rect x="42" y="42" width="19" height="5" fill="#e0a467"/>
+    <g font-family="system-ui, sans-serif" font-weight="800" text-anchor="middle" fill="#636e72"><text x="32" y="45" font-size="13">1</text><text x="12.5" y="53" font-size="11">2</text><text x="51.5" y="57" font-size="10">3</text></g>
+    <path d="M32 4l2.6 5.4 5.9.8-4.3 4.1 1 5.8L32 17.3l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="#fdcb6e" stroke="#c9952c" stroke-width="1.2" stroke-linejoin="round"/>`),
+
+  record: iconSvg(`<rect x="28" y="3" width="8" height="6" rx="1.5" fill="#636e72"/><path d="M44 10l4-4" stroke="#636e72" stroke-width="3" stroke-linecap="round"/>
+    ${outlined(`<circle cx="30" cy="35" r="23"/>`, '#fff', '#2d3436', 3)}
+    <circle cx="30" cy="35" r="19" fill="#eef2f5"/>
+    <path d="M30 35V20" stroke="#e74c3c" stroke-width="2.6" stroke-linecap="round"/><path d="M30 35l9 6" stroke="#2d3436" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="30" cy="35" r="2.2" fill="#2d3436"/>
+    <path d="M30 17v3M48 35h-3M30 53v-3M12 35h3" stroke="#636e72" stroke-width="2" stroke-linecap="round"/>
+    <path d="M50 38l3.3 6.8 7.5 1.1-5.4 5.3 1.3 7.4L50 55.1l-6.7 3.5 1.3-7.4-5.4-5.3 7.5-1.1z" fill="#fdcb6e" stroke="#c9952c" stroke-width="1.4" stroke-linejoin="round"/>`),
+
+  speed: iconSvg(`<path d="M6 46a26 26 0 0 1 52 0" fill="#fff" stroke="#2d3436" stroke-width="3"/>
+    <path d="M11 46a21 21 0 0 1 9-17" fill="none" stroke="#2ecc71" stroke-width="5"/>
+    <path d="M21 28a21 21 0 0 1 22 0" fill="none" stroke="#fdcb6e" stroke-width="5"/>
+    <path d="M44 29a21 21 0 0 1 9 17" fill="none" stroke="#e74c3c" stroke-width="5"/>
+    <path d="M32 46L50 31" stroke="#2d3436" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="46" r="4" fill="#2d3436"/>
+    <rect x="6" y="46" width="52" height="4" rx="2" fill="#2d3436"/>
+    <path d="M4 56h18M10 61h20M40 58h20" stroke="#74b9ff" stroke-width="2.5" stroke-linecap="round"/>`),
+});
+/* --- Schulsachen, Gegenstände, Kleidung (Ebene 2) --- */
+Object.assign(ICONS, {
+  calculator: iconSvg(`${outlined(`<rect x="12" y="3" width="40" height="58" rx="5"/>`, '#4b5d73', '#2d3a4a', 3)}
+    <rect x="17" y="8" width="30" height="13" rx="2" fill="#c8f0c8" stroke="#2d3a4a" stroke-width="1.2"/>
+    <text x="44" y="18.5" text-anchor="end" font-family="system-ui, sans-serif" font-size="9" font-weight="700" fill="#2d3436">123</text>
+    ${Array.from({ length: 16 }, (_, k) => {
+      const c = k % 4, r = Math.floor(k / 4);
+      return `<rect x="${16.5 + c * 8}" y="${25 + r * 8.5}" width="6.5" height="6.5" rx="1.5" fill="${c === 3 ? '#f39c12' : '#dfe6e9'}"/>`;
+    }).join('')}`),
+
+  globe: iconSvg(`<path d="M18 13a20 20 0 0 0 26 33" fill="none" stroke="#a0643a" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="32" cy="28" r="17" fill="#74b9ff" stroke="#2f6aa8" stroke-width="2"/>
+    <path d="M22 18c4-2 7 0 9 3 1 3-2 4-1 7 1 2 4 2 4 5-1 3-4 3-6 1-2-3-5-3-6-6-1-3-3-6 0-10zM36 14c4 0 8 3 10 7-3 1-5-1-7 1-2 1-4-1-4-3 0-2-1-4 1-5zM38 30c3-1 6 0 7 3-1 4-4 6-7 7-1-3-2-7 0-10z" fill="#55c57a"/>
+    <path d="M32 46v8" stroke="#a0643a" stroke-width="3.5"/>
+    ${outlined(`<path d="M20 60c0-4 5-6 12-6s12 2 12 6z"/>`, '#c47f45', '#7a4a22', 2.2)}`),
+
+  compass: iconSvg(`<path d="M10 52a26 26 0 0 1 44 0" fill="none" stroke="#0984e3" stroke-width="2" stroke-dasharray="3 3"/>
+    <circle cx="32" cy="7" r="3" fill="#636e72"/><rect x="30.5" y="1" width="3" height="5" rx="1" fill="#636e72"/>
+    ${outlined(`<path d="M30 9L19 49l3 1L33 11zM34 9l11 40-3 1L31 11z"/>`, '#b2bec3', '#57606f', 2)}
+    <path d="M19 49l1.5 5 1.5-4z" fill="#2d3436"/>
+    <path d="M42 50l2 3 1.4-1-.8-3.3z" fill="#f39c12" stroke="#a65e0b" stroke-width=".8"/>
+    <path d="M44 52.5l1.5 2.5" stroke="#2d3436" stroke-width="1.4" stroke-linecap="round"/>
+    <circle cx="32" cy="10" r="3.5" fill="#dfe6e9" stroke="#57606f" stroke-width="1.5"/>`),
+
+  highlighter: iconSvg(`<path d="M6 54h40" stroke="#2d3436" stroke-width="2" opacity=".35"/><path d="M6 47h26" stroke="#2d3436" stroke-width="2" opacity=".35"/>
+    <rect x="5" y="43" width="28" height="9" rx="1" fill="#f9e14b" opacity=".7"/>
+    <g transform="rotate(-40 40 28)">
+      ${outlined(`<rect x="28" y="20" width="30" height="16" rx="3"/>`, '#f9e14b', '#b39b0e', 2.5)}
+      ${outlined(`<rect x="52" y="19" width="10" height="18" rx="2.5"/>`, '#2d3436', '#111', 2)}
+      <path d="M28 22l-7 3v6l7 3z" fill="#f9e14b" stroke="#b39b0e" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M21 25l-3 1.5v3l3 1.5z" fill="#c9a800"/>
+      <rect x="33" y="24" width="14" height="3" rx="1.5" fill="#fff6a8"/></g>`),
+
+  stapler: iconSvg(`${outlined(`<rect x="5" y="42" width="54" height="10" rx="4"/>`, '#2d3436', '#111', 2.5)}
+    ${outlined(`<path d="M8 40c0-6 4-12 12-14l36-6c3 0 4 3 2 5l-4 6c-1 2-3 3-5 3H12c-2 0-4-1-4-3z"/>`, '#e74c3c', '#a5182b', 2.5)}
+    <path d="M18 30l33-6" stroke="#f47a8a" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="12" cy="40" r="3" fill="#b2bec3" stroke="#636e72" stroke-width="1"/>
+    <path d="M49 56v-3h8v3" fill="none" stroke="#95a5a6" stroke-width="1.8" stroke-linejoin="round"/>`),
+
+  dictionary: iconSvg(`<path d="M14 8l8-4h32l-8 4z" fill="#f5f6fa" stroke="#57606f" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M46 8l8-4v48l-8 4z" fill="#f5f6fa" stroke="#57606f" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M48.5 10l3.5-1.7M48.5 18l3.5-1.7M48.5 26l3.5-1.7M48.5 34l3.5-1.7M48.5 42l3.5-1.7" stroke="#b2bec3" stroke-width="1"/>
+    ${[12, 22, 32, 42].map((y, i) => `<rect x="${49 + (i % 2)}" y="${y}" width="4" height="5" rx="1" fill="${['#e74c3c', '#0984e3', '#00b894', '#fdcb6e'][i]}"/>`).join('')}
+    ${outlined(`<rect x="10" y="8" width="36" height="52" rx="3"/>`, '#2e86de', '#1b4f86', 2.8)}
+    <rect x="10" y="8" width="5" height="52" rx="2" fill="#1f6fbf"/>
+    <text x="30.5" y="38" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#fff">A–Z</text>
+    <rect x="19" y="16" width="23" height="3" rx="1.5" fill="#fdcb6e"/><rect x="19" y="47" width="23" height="3" rx="1.5" fill="#fdcb6e"/>`),
+
+  bottle: iconSvg(`${outlined(`<path d="M25 10h14v6c0 2 7 4 7 10v30a5 5 0 0 1-5 5H23a5 5 0 0 1-5-5V26c0-6 7-8 7-10z"/>`, '#e3f3fd', '#5f8fae', 2.6)}
+    <path d="M20 30h24v26a3 3 0 0 1-3 3H23a3 3 0 0 1-3-3z" fill="#8ec9ff"/>
+    <rect x="18.5" y="36" width="27" height="11" fill="#00b894"/><path d="M26 41.5c2-3 4-3 6 0s4 3 6 0" stroke="#fff" stroke-width="1.6" fill="none"/>
+    ${outlined(`<rect x="23" y="3" width="18" height="8" rx="2"/>`, '#0984e3', '#0a5a9c', 2)}
+    <path d="M22 22v30" stroke="#fff" stroke-width="2" opacity=".7" stroke-linecap="round"/>`),
+
+  nail: iconSvg(`<g transform="rotate(35 32 32)">
+    ${outlined(`<ellipse cx="32" cy="8" rx="9" ry="3"/><path d="M30 9h4v41l-2 9-2-9z"/>`, '#b2bec3', '#57606f', 2.4)}
+    <path d="M31.3 12v36" stroke="#fff" stroke-width="1.1" opacity=".8"/></g>`),
+
+  hairbrush: iconSvg(`<g transform="rotate(-35 32 32)">
+    ${outlined(`<rect x="27" y="34" width="10" height="28" rx="5"/>`, '#e84393', '#a52a6b', 2.5)}
+    ${outlined(`<ellipse cx="32" cy="20" rx="14" ry="17"/>`, '#e84393', '#a52a6b', 2.5)}
+    <ellipse cx="32" cy="20" rx="10.5" ry="13.5" fill="#2d3436"/>
+    <g fill="#f5f6fa">${[[27, 11], [32, 9], [37, 11], [25, 17], [30, 16], [35, 16], [39, 17], [25, 23], [30, 22], [35, 22], [39, 23], [27, 29], [32, 28.5], [37, 29]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2"/>`).join('')}</g></g>`),
+
+  skirt: iconSvg(`${outlined(`<path d="M18 12h28l12 44H6z"/>`, '#e84393', '#a52a6b', 2.8)}
+    ${outlined(`<rect x="16" y="6" width="32" height="8" rx="2"/>`, '#c2306f', '#a52a6b', 2)}
+    <path d="M25 14l-6 42M32 14v42M39 14l6 42" stroke="#c2306f" stroke-width="2"/>
+    <circle cx="44" cy="10" r="1.5" fill="#fdcb6e"/>`),
+
+  tie: iconSvg(`${outlined(`<path d="M22 6h20l-5 9H27z"/><path d="M27 15h10l6 33-11 12-11-12z"/>`, '#d63031', '#8e1f1f', 2.5)}
+    <path d="M25.5 23l14 8M24 35l17 10M27.5 18l9 5" stroke="#fdcb6e" stroke-width="2.4"/>
+    <path d="M22 6h20" stroke="#8e1f1f" stroke-width="1.5"/>`),
+
+  belt: iconSvg(`${outlined(`<path d="M3 30c10-6 48-6 58 0v10c-10-6-48-6-58 0z"/>`, '#8d5a3b', '#4a2a17', 2.5)}
+    <g fill="#4a2a17"><circle cx="48" cy="31.8" r="1.4"/><circle cx="53" cy="32.4" r="1.4"/><circle cx="58" cy="33.4" r="1.4"/></g>
+    <path d="M6 32.5c9-5 43-5 52 0" stroke="#b07a55" stroke-width="1" fill="none" stroke-dasharray="2 2"/>
+    <rect x="15" y="23" width="16" height="22" rx="3" fill="none" stroke="#fdcb6e" stroke-width="3.5"/>
+    <rect x="15" y="23" width="16" height="22" rx="3" fill="none" stroke="#c9952c" stroke-width="1"/>
+    <path d="M23 26v8" stroke="#c9952c" stroke-width="2.5" stroke-linecap="round"/>`),
+
+  pyjamas: iconSvg(`${outlined(`<path d="M10 6h14l8 3 8-3h0l6 4 8 14-6 3-4-6v14H8V21l-4 6-6-3 8-14z" transform="translate(4 0) scale(.9)"/>`, '#a29bfe', '#5f52c9', 2.4)}
+    <path d="M32 8v32" stroke="#5f52c9" stroke-width="1.2" transform="translate(4 0) scale(.9)"/>
+    <g fill="#fdcb6e"><circle cx="33" cy="16" r="1.2"/><circle cx="33" cy="24" r="1.2"/><circle cx="33" cy="32" r="1.2"/></g>
+    <g fill="#fff"><path d="M18 18a3 3 0 1 0 3 4 2.4 2.4 0 1 1-3-4z"/><path d="M42 26l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.4 2-.3z"/></g>
+    ${outlined(`<path d="M17 42h30l3 20h-12l-6-12-6 12H14z"/>`, '#a29bfe', '#5f52c9', 2.4)}
+    <path d="M27 50l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.4 2-.3z" fill="#fff"/><path d="M40 47a2.6 2.6 0 1 0 2.6 3.4 2 2 0 1 1-2.6-3.4z" fill="#fff"/>`),
+
+  raincoat: iconSvg(`<g fill="#74b9ff"><path d="M6 8c-1.5 2.5-2 4-2 5a2 2 0 0 0 4 0c0-1-.5-2.5-2-5z"/><path d="M58 14c-1.5 2.5-2 4-2 5a2 2 0 0 0 4 0c0-1-.5-2.5-2-5z"/><path d="M54 2c-1.5 2.5-2 4-2 5a2 2 0 0 0 4 0c0-1-.5-2.5-2-5z"/><path d="M8 30c-1.5 2.5-2 4-2 5a2 2 0 0 0 4 0c0-1-.5-2.5-2-5z"/></g>
+    ${outlined(`<path d="M22 10c0-6 4-8 10-8s10 2 10 8l6 4 8 26-6 3-4-10v29H18V33l-4 10-6-3 8-26z"/>`, '#f9e14b', '#b39b0e', 2.6)}
+    <path d="M24 12c0-5 3-7 8-7s8 2 8 7c-3-2-5-2.5-8-2.5s-5 .5-8 2.5z" fill="#d4b80f"/>
+    <path d="M32 14v48" stroke="#b39b0e" stroke-width="1.5"/>
+    <g fill="#fff" stroke="#b39b0e" stroke-width="1"><circle cx="35" cy="24" r="1.8"/><circle cx="35" cy="34" r="1.8"/><circle cx="35" cy="44" r="1.8"/><circle cx="35" cy="54" r="1.8"/></g>
+    <path d="M20 46h8M36 46h8" stroke="#b39b0e" stroke-width="1.8"/>`),
+
+  uniform: iconSvg(`${outlined(`<path d="M14 8c2-4 8-6 18-6s16 2 18 6l2 6H12z"/>`, '#1e3799', '#0c2461', 2.2)}
+    <path d="M10 14h44c0 3-4 5-22 5S10 17 10 14z" fill="#0c2461"/>
+    <path d="M28 5l4 4 4-4" fill="#fdcb6e" stroke="#c9952c" stroke-width="1"/>
+    ${outlined(`<path d="M20 22h24l12 6 4 34H4l4-34z"/>`, '#1e3799', '#0c2461', 2.6)}
+    <path d="M26 22l6 10 6-10z" fill="#dfe6e9"/><path d="M30 26h4l-1 6h-2z" fill="#0c2461"/>
+    <path d="M32 32v30" stroke="#0c2461" stroke-width="1.5"/>
+    <g fill="#fdcb6e" stroke="#c9952c" stroke-width=".8"><circle cx="35" cy="38" r="1.6"/><circle cx="35" cy="46" r="1.6"/><circle cx="35" cy="54" r="1.6"/></g>
+    <rect x="9" y="25" width="10" height="3" rx="1.2" fill="#fdcb6e" transform="rotate(25 14 26.5)"/><rect x="45" y="25" width="10" height="3" rx="1.2" fill="#fdcb6e" transform="rotate(-25 50 26.5)"/>
+    <path d="M44 37l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5z" fill="#fdcb6e" stroke="#c9952c" stroke-width=".8"/>`),
+});
+/* --- Zuhause II, Reisen II, Verben --- */
+// Zimmer in Perspektive; hi = 'ceiling' oder 'floor' wird farbig hervorgehoben
+const roomIcon = hi => iconSvg(`<rect x="2" y="2" width="60" height="60" rx="4" fill="#dfe6e9"/>
+  <path d="M2 2h60L48 16H16z" fill="${hi === 'ceiling' ? '#ffeaa7' : '#eef2f5'}" stroke="#8395a7" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M2 62h60L48 46H16z" fill="${hi === 'floor' ? '#e0a467' : '#c8d6e5'}" stroke="#8395a7" stroke-width="1.5" stroke-linejoin="round"/>
+  ${hi === 'floor' ? '<path d="M24 46l-8 16M32 46v16M40 46l8 16M9 54h46" stroke="#a8683a" stroke-width="1.2"/>' : ''}
+  <path d="M2 2l14 14v30L2 62zM62 2L48 16v30l14 16z" fill="#f5f6fa" stroke="#8395a7" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="16" y="16" width="32" height="30" fill="#fff" stroke="#8395a7" stroke-width="1.5"/>
+  <rect x="25" y="22" width="14" height="12" fill="#bfe6ff" stroke="#8395a7" stroke-width="1.2"/>
+  ${hi === 'ceiling' ? `<path d="M32 9v8" stroke="#636e72" stroke-width="1.5"/><path d="M27 21h10l-2-4h-6z" fill="#fdcb6e" stroke="#b7862a" stroke-width="1"/>
+    <path d="M32 40V26" stroke="#e17055" stroke-width="2.6" stroke-linecap="round"/><path d="M27 28l5-6 5 6z" fill="#e17055"/>` :
+    `<path d="M32 24v14" stroke="#e17055" stroke-width="2.6" stroke-linecap="round"/><path d="M27 36l5 6 5-6z" fill="#e17055"/>`}`);
+
+// Kind in einfacher Pose (Körper als dicker Strich)
+const kidPose = (headX, headY, body, armsD, legsD, jersey = '#e74c3c', dark = '#a5182b') =>
+  `${limb(armsD, 4.2)}${limb(legsD, 4.8)}
+   <path d="${body}" stroke="${dark}" stroke-width="12.5" stroke-linecap="round"/><path d="${body}" stroke="${jersey}" stroke-width="10" stroke-linecap="round"/>
+   ${kidHead(headX, headY, 7)}`;
+
+Object.assign(ICONS, {
+  stairs: iconSvg(`${outlined(`<path d="M4 60V50h12V40h12V30h12V20h12V10h8v50z"/>`, '#e0a467', '#8a5428', 2.5)}
+    <path d="M4 50h12M16 40h12M28 30h12M40 20h12" stroke="#f2c48e" stroke-width="2.5"/>
+    <path d="M10 44l38-40" stroke="#636e72" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M10 44v6M22 31v8M34 18v9M46 6v8" stroke="#636e72" stroke-width="2" stroke-linecap="round"/>`),
+
+  ceiling: roomIcon('ceiling'),
+  floor: roomIcon('floor'),
+
+  kitchen: iconSvg(`<rect x="2" y="4" width="60" height="16" rx="2" fill="#a29bfe" stroke="#5f52c9" stroke-width="2"/>
+    <path d="M22 4v16M42 4v16" stroke="#5f52c9" stroke-width="1.5"/><path d="M15 12h4M35 12h4M55 12h4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M24 20h16l3 6H21z" fill="#b2bec3" stroke="#636e72" stroke-width="1.5" stroke-linejoin="round"/>
+    ${outlined(`<rect x="2" y="34" width="60" height="26" rx="2"/>`, '#f5f6fa', '#8395a7', 2.2)}
+    <rect x="2" y="32" width="60" height="4" rx="1" fill="#636e72"/>
+    <rect x="22" y="40" width="20" height="16" rx="2" fill="#2d3436"/><rect x="25" y="43" width="14" height="9" rx="1" fill="#fdcb6e" opacity=".55"/>
+    <path d="M8 44v8M56 44v8" stroke="#8395a7" stroke-width="2" stroke-linecap="round"/>
+    ${outlined(`<path d="M22 24h20v6a2 2 0 0 1-2 2H24a2 2 0 0 1-2-2z"/><path d="M19 24h26"/>`, '#e74c3c', '#a5182b', 2)}
+    <path d="M28 21c-2-2 2-3 0-5M36 21c-2-2 2-3 0-5" stroke="#b2bec3" stroke-width="1.5" fill="none" stroke-linecap="round"/>`),
+
+  garage: iconSvg(`${outlined(`<path d="M3 24L32 6l29 18v36H3z"/>`, '#f5d48f', '#a87b3d', 2.5)}
+    <path d="M3 24L32 6l29 18" fill="none" stroke="#c0392b" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="10" y="26" width="44" height="34" fill="#636e72"/>
+    <path d="M10 26h44v20H10z" fill="#dfe6e9"/>
+    <path d="M10 31h44M10 36h44M10 41h44M10 46h44" stroke="#95a5a6" stroke-width="1.5"/>
+    <path d="M14 60v-8c0-3 3-5 6-5h24c3 0 6 2 6 5v8z" fill="#0984e3"/>
+    <circle cx="20" cy="54" r="2.5" fill="#fdcb6e"/><circle cx="44" cy="54" r="2.5" fill="#fdcb6e"/><rect x="26" y="53" width="12" height="3" rx="1" fill="#2d3436"/>`),
+
+  garden: iconSvg(`<rect x="0" y="0" width="64" height="64" rx="6" fill="#bfe6ff"/>
+    <circle cx="50" cy="12" r="6" fill="#fdcb6e"/>
+    <path d="M14 46V28" stroke="#8d5a3b" stroke-width="4"/><circle cx="14" cy="20" r="10" fill="#2ecc71"/><circle cx="8" cy="26" r="6" fill="#27ae60"/><circle cx="20" cy="27" r="6" fill="#27ae60"/>
+    <path d="M0 46h64v18H0z" fill="#55c57a"/>
+    ${[26, 33, 40, 47, 54, 61].map(x => `<path d="M${x - 2.5} 52V38l2.5-3 2.5 3v14z" fill="#fff" stroke="#b2bec3" stroke-width="1"/>`).join('')}
+    <path d="M23 42h41M23 48h41" stroke="#fff" stroke-width="2"/>
+    ${[[8, 55, '#e74c3c'], [18, 58, '#fdcb6e'], [30, 57, '#e84393'], [42, 58, '#6c5ce7'], [54, 56, '#e74c3c']].map(([x, y, c]) =>
+      `<path d="M${x} ${y + 6}v-6" stroke="#1e8c4e" stroke-width="1.5"/><path d="M${x - 3} ${y}c0-3 1-4 3-4s3 1 3 4c-1 1.5-5 1.5-6 0z" fill="${c}"/>`).join('')}`),
+
+  airport: iconSvg(`<rect x="0" y="52" width="64" height="12" fill="#636e72"/><path d="M4 58h8M18 58h8M32 58h8M46 58h8" stroke="#fff" stroke-width="1.8"/>
+    ${outlined(`<rect x="8" y="22" width="8" height="30"/><path d="M4 12h16l-2 10H6z"/>`, '#dfe6e9', '#57606f', 2.2)}
+    <path d="M6 14h12v5H7z" fill="#74b9ff"/><path d="M12 12V7" stroke="#57606f" stroke-width="1.5"/><circle cx="12" cy="6" r="1.5" fill="#e74c3c"/>
+    <g transform="rotate(-20 42 30)">
+      ${outlined(`<path d="M22 30c0-3 3-4 6-4h24c4 0 8 2 8 4s-4 4-8 4H28c-3 0-6-1-6-4z"/><path d="M36 27l-6-12h6l10 12z"/><path d="M36 33l-6 10h6l10-10z"/><path d="M24 27l-3-7h4l5 7z"/>`, '#fff', '#2d3a4a', 2)}
+      <path d="M48 28h6" stroke="#74b9ff" stroke-width="2" stroke-linecap="round"/><path d="M30 30h14" stroke="#0984e3" stroke-width="1.6"/></g>`),
+
+  adventure: iconSvg(`<rect x="0" y="0" width="64" height="64" rx="6" fill="#bfe6ff"/>
+    <path d="M0 50l18-26 10 12 14-24 22 38z" fill="#8395a7"/><path d="M36.5 21.5L42 12l5.5 9.5-2.5 2-3-3-3 3z" fill="#fff"/>
+    <path d="M42 12V2" stroke="#2d3436" stroke-width="1.6"/><path d="M42.5 2l8 3-8 3z" fill="#e74c3c"/>
+    <path d="M0 50h64v14H0z" fill="#55c57a"/>
+    <path d="M12 60c8-4 16-4 20-10s6-12 8-22" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="3 3" stroke-linecap="round"/>
+    <path d="M6 58l8-12 8 12z" fill="#e17055" stroke="#a84a32" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 46v12" stroke="#a84a32" stroke-width="1.2"/>`),
+
+  jump: iconSvg(`<ellipse cx="32" cy="60" rx="12" ry="2.5" fill="#b2bec3" opacity=".7"/>
+    <path d="M14 50l-4 4M50 50l4 4M20 54l-2 4M44 54l2 4" stroke="#b2bec3" stroke-width="2" stroke-linecap="round"/>
+    ${kidPose(32, 11, 'M32 22v13', 'M28 22L18 10M36 22l10-12', 'M28 37l-6 5 4 6M36 37l6 5-4 6')}
+    <circle cx="17" cy="8" r="3" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1"/><circle cx="47" cy="8" r="3" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1"/>`),
+
+  crawl: iconSvg(`<rect x="0" y="54" width="64" height="10" fill="#e0a467"/>
+    ${limb('M26 36L22 53M42 36l4 17', 4.5)}
+    <path d="M24 34h20" stroke="#5f52c9" stroke-width="13" stroke-linecap="round"/><path d="M24 34h20" stroke="#a29bfe" stroke-width="10.5" stroke-linecap="round"/>
+    ${limb('M44 38l6 5h8', 5)}${limb('M26 38l-4 6', 4.5)}
+    <circle cx="16" cy="32" r="9" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1.3"/><path d="M10 26c2-3 6-4 9-3" stroke="#6d4424" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="13" cy="32" r="1.2" fill="#2d3436"/><path d="M11 36c1.5 1 3 1 4 0" stroke="#2d3436" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    <path d="M52 26h8M54 31h7" stroke="#b2bec3" stroke-width="2" stroke-linecap="round"/>`),
+
+  roll: iconSvg(`<path d="M2 58L62 48" stroke="#55c57a" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="40" cy="35" r="15" fill="#e74c3c" stroke="#a5182b" stroke-width="2"/>
+    <path d="M25 35h30" stroke="#fff" stroke-width="3.5"/><path d="M40 20c-6 8-6 22 0 30" stroke="#fdcb6e" stroke-width="3" fill="none"/>
+    <path d="M18 22a24 24 0 0 0-2 16" stroke="#636e72" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M13 35l3 5 3-5z" fill="#636e72"/>
+    <path d="M4 30h8M2 38h9M6 46h8" stroke="#b2bec3" stroke-width="2" stroke-linecap="round"/>`),
+
+  fall: iconSvg(`<path d="M2 8c12-2 26 0 40-6" stroke="#8d5a3b" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M20 6c2-4 6-5 9-3-1 4-5 5-9 3zM34 4c3-3 7-3 9 0-3 3-6 3-9 0z" fill="#2ecc71"/>
+    <path d="M30 6v4" stroke="#8d5a3b" stroke-width="1.5" stroke-dasharray="2 2"/>
+    ${appleShape(32, 38, 1.6)}
+    <path d="M18 18v12M46 18v12M24 14v8M40 14v8" stroke="#b2bec3" stroke-width="2" stroke-linecap="round"/>
+    <path d="M32 56v4" stroke="#e17055" stroke-width="2.4" stroke-linecap="round"/><path d="M27 58l5 5 5-5z" fill="#e17055"/>`),
+
+  drill: iconSvg(`<path d="M50 22h12" stroke="#636e72" stroke-width="3" stroke-linecap="round"/><path d="M52 19l2 6M56 19l2 6M60 19l1 5" stroke="#2d3436" stroke-width="1"/>
+    ${outlined(`<path d="M10 14h30a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H30l-4 18h-12l4-18h-8a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4z"/>`, '#f39c12', '#a65e0b', 2.6)}
+    ${outlined(`<rect x="44" y="17" width="7" height="10" rx="1.5"/>`, '#636e72', '#2d3436', 2)}
+    ${outlined(`<rect x="10" y="46" width="20" height="12" rx="2"/>`, '#2d3436', '#111', 2)}
+    <rect x="13" y="49" width="14" height="2.5" rx="1" fill="#55c57a"/>
+    <rect x="26" y="31" width="4" height="7" rx="1" fill="#2d3436"/>
+    <path d="M12 18h26" stroke="#ffc266" stroke-width="2" stroke-linecap="round"/>`),
+
+  draw: iconSvg(`${outlined(`<rect x="4" y="8" width="44" height="52" rx="2"/>`, '#fff', '#8395a7', 2)}
+    <path d="M12 46V32l10-9 10 9v14z" fill="none" stroke="#2d3436" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M19 46v-7h6v7" fill="none" stroke="#2d3436" stroke-width="1.8"/>
+    <circle cx="39" cy="18" r="4" fill="none" stroke="#f39c12" stroke-width="2"/><path d="M39 10v2M39 24v2M31 18h2M45 18h2" stroke="#f39c12" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M8 52c8-3 18-3 30 0" stroke="#2ecc71" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g transform="rotate(40 48 40)">${outlined(`<rect x="44" y="18" width="8" height="30" rx="1"/>`, '#fdcb6e', '#b7862a', 2)}
+      <path d="M44 48l4 9 4-9z" fill="#f5d48f" stroke="#b7862a" stroke-width="1.5" stroke-linejoin="round"/><path d="M47 54l1 3 1-3z" fill="#2d3436"/>
+      <rect x="44" y="14" width="8" height="5" rx="1.5" fill="#e17055"/></g>`),
+});
+/* --- Letzte Korrekturen aus der Gesamtprüfung --- */
+Object.assign(ICONS, {
+  jacket: iconSvg(`${outlined(`<path d="M22 6h20l11 6 8 30-8 3-5-18v29H16V27l-5 18-8-3 8-30z"/>`, '#00b894', '#00775f', 2.8)}
+    <path d="M22 6l10 8 10-8-4 10-6-2-6 2z" fill="#00775f"/>
+    <path d="M32 14v43" stroke="#dfe6e9" stroke-width="2.2"/><rect x="30.5" y="18" width="3" height="5" rx="1" fill="#dfe6e9"/>
+    <path d="M19 40h9M36 40h9" stroke="#00775f" stroke-width="2" stroke-linecap="round"/>
+    <path d="M16 52h32v5H16zM61 42l-8 3-1-3.5 8-3zM3 42l8 3 1-3.5-8-3z" fill="#00775f"/>`),
+
+  cup: iconSvg(`<ellipse cx="32" cy="52" rx="26" ry="7" fill="#fff" stroke="#8395a7" stroke-width="2"/><ellipse cx="32" cy="51" rx="16" ry="3.5" fill="#eef2f5"/>
+    ${outlined(`<path d="M47 24h3a8 8 0 0 1 0 16h-4v-5h4a3 3 0 0 0 0-6h-3z"/><path d="M12 18h36c0 18-6 32-18 32S12 36 12 18z"/>`, '#fff', '#8395a7', 2.6)}
+    <path d="M13.5 26h33" stroke="#0984e3" stroke-width="3"/>
+    <ellipse cx="30" cy="18" rx="18" ry="3.5" fill="#f1f4f6" stroke="#8395a7" stroke-width="1.6"/>`),
+
+  wash: iconSvg((() => {
+    const hand = (x, rot, flip) => `<g transform="translate(${x} 40) rotate(${rot}) scale(${flip} 1)">
+      ${outlined(`<rect x="-6" y="-15" width="12" height="27" rx="6"/><ellipse cx="6.5" cy="1" rx="3" ry="6.5" transform="rotate(-25 6.5 1)"/><rect x="-5" y="10" width="10" height="12" rx="2"/>`, SKIN, SKIN_LINE, 2.2)}
+      <path d="M-2.5-12v8M1.5-13v8" stroke="${SKIN_LINE}" stroke-width="1" opacity=".7"/>
+      <rect x="-6" y="18" width="12" height="7" rx="2" fill="#0984e3"/></g>`;
+    return `<path d="M24 2h18v6H34v4h-6V8h-4z" fill="#b2bec3" stroke="#636e72" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M31 13v12" stroke="#74b9ff" stroke-width="4" stroke-linecap="round"/>
+      ${hand(27, 12, -1)}${hand(37, -12, 1)}
+      <g fill="#fff" stroke="#74b9ff" stroke-width="1.4"><circle cx="32" cy="27" r="4"/><circle cx="20" cy="32" r="3.5"/><circle cx="45" cy="31" r="3"/>
+      <circle cx="16" cy="44" r="2.5"/><circle cx="48" cy="44" r="3"/><circle cx="24" cy="24" r="2.2"/><circle cx="41" cy="22" r="2"/></g>
+      <path d="M12 56c-1 2-1.5 3-1.5 4a1.5 1.5 0 0 0 3 0c0-1-.5-2-1.5-4zM52 54c-1 2-1.5 3-1.5 4a1.5 1.5 0 0 0 3 0c0-1-.5-2-1.5-4z" fill="#74b9ff"/>`;
+  })()),
+
+  getdressed: iconSvg(`${limb('M25 34L17 16M39 34l8-18', 4.5)}
+    <rect x="28.5" y="31" width="7" height="6" fill="${SKIN}"/>
+    <path d="M22 36h20v16H22z" fill="#dfe6e9" stroke="#b2bec3" stroke-width="1.2"/>
+    ${limb('M27 52v9M37 52v9', 5)}
+    ${kidHead(32, 26, 7.5)}<path d="M28.5 29c2 1.6 5 1.6 7 0" stroke="#2d3436" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    ${outlined(`<path d="M24 2h16l8 5-3 5-4-2v8H23v-8l-4 2-3-5z"/>`, '#e74c3c', '#a5182b', 2.4)}
+    <path d="M10 20v8M54 20v8" stroke="#636e72" stroke-width="2.2" stroke-linecap="round"/><path d="M7 26l3 5 3-5zM51 26l3 5 3-5z" fill="#636e72"/>`),
+
+  lift: iconSvg(`<path d="M8 36V26M56 36V26" stroke="#636e72" stroke-width="2.2" stroke-linecap="round"/><path d="M5 28l3-5 3 5zM53 28l3-5 3 5z" fill="#636e72"/>
+    ${limb('M27 46v15M37 46v15', 5)}
+    <path d="M32 32v13" stroke="#0a5a9c" stroke-width="12.5" stroke-linecap="round"/><path d="M32 32v13" stroke="#0984e3" stroke-width="10" stroke-linecap="round"/>
+    ${limb('M27 32L20 15M37 32l7-17', 4.2)}
+    ${kidHead(32, 22, 7)}<path d="M29 25c2 1 4 1 6 0" stroke="#2d3436" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    ${outlined(`<rect x="13" y="2" width="38" height="13" rx="1.5"/>`, '#d4a373', '#8a5428', 2.2)}
+    <path d="M13 6.5h38M32 2v4.5" stroke="#8a5428" stroke-width="1.4"/><rect x="26" y="9" width="12" height="3.5" fill="#f5e0c3"/>`),
+});
+
 const WORLDS = [
   {
     id: 'animals',
@@ -958,8 +1869,8 @@ const WORLDS = [
       { en: 'milk',   de: 'Milch',  emoji: '🥛' },
       { en: 'pizza',  de: 'Pizza',  emoji: '🍕' },
       { en: 'rice',   de: 'Reis',   emoji: '🍚' },
-      { en: 'soup',   de: 'Suppe',  emoji: '🍲' },
-      { en: 'water',  de: 'Wasser', emoji: '💧' },
+      { en: 'soup',   de: 'Suppe',  emoji: '🥣' },
+      { en: 'water',  de: 'Wasser', icon: 'water' },
     ],
   },
   {
@@ -969,16 +1880,16 @@ const WORLDS = [
     emoji: '🎒',
     color: '#6c5ce7',
     words: [
-      { en: 'book',     de: 'Buch',         emoji: '📚' },
+      { en: 'book',     de: 'Buch',         emoji: '📘' },
       { en: 'pen',      de: 'Stift',        emoji: '🖊️' },
       { en: 'ruler',    de: 'Lineal',       emoji: '📏' },
       { en: 'bag',      de: 'Schultasche',  emoji: '🎒' },
-      { en: 'desk',     de: 'Pult',         emoji: '🗒️' },
-      { en: 'chair',    de: 'Stuhl',        emoji: '💺' },
-      { en: 'board',    de: 'Tafel',        emoji: '🪧' },
-      { en: 'eraser',   de: 'Radiergummi',  emoji: '🧽' },
+      { en: 'desk',     de: 'Pult',         icon: 'desk' },
+      { en: 'chair',    de: 'Stuhl',        icon: 'chair' },
+      { en: 'board',    de: 'Tafel',        icon: 'board' },
+      { en: 'eraser',   de: 'Radiergummi',  icon: 'eraser' },
       { en: 'scissors', de: 'Schere',       emoji: '✂️' },
-      { en: 'glue',     de: 'Leim',         emoji: '🧴' },
+      { en: 'glue',     de: 'Leim',         icon: 'glue' },
     ],
   },
   {
@@ -988,16 +1899,16 @@ const WORLDS = [
     emoji: '🏠',
     color: '#a29bfe',
     words: [
-      { en: 'sofa',     de: 'Sofa',    emoji: '🛋️' },
-      { en: 'shelf',    de: 'Regal',   emoji: '🗄️' },
-      { en: 'wardrobe', de: 'Schrank', emoji: '🚪' },
-      { en: 'table',    de: 'Tisch',   emoji: '🍽️' },
-      { en: 'chair',    de: 'Stuhl',   emoji: '💺' },
+      { en: 'sofa',     de: 'Sofa',    icon: 'sofa' },
+      { en: 'shelf',    de: 'Regal',   icon: 'shelf' },
+      { en: 'wardrobe', de: 'Schrank', icon: 'wardrobe' },
+      { en: 'table',    de: 'Tisch',   icon: 'table' },
+      { en: 'chair',    de: 'Stuhl',   icon: 'chair' },
       { en: 'bed',      de: 'Bett',    emoji: '🛏️' },
-      { en: 'lamp',     de: 'Lampe',   emoji: '💡' },
+      { en: 'lamp',     de: 'Lampe',   icon: 'lamp' },
       { en: 'mirror',   de: 'Spiegel', emoji: '🪞' },
-      { en: 'curtain',  de: 'Vorhang', emoji: '🪟' },
-      { en: 'carpet',   de: 'Teppich', emoji: '🟫' },
+      { en: 'curtain',  de: 'Vorhang', icon: 'curtain' },
+      { en: 'carpet',   de: 'Teppich', icon: 'carpet' },
     ],
   },
   {
@@ -1009,12 +1920,12 @@ const WORLDS = [
     words: [
       { en: 'goal',     de: 'Tor',           emoji: '🥅' },
       { en: 'ball',     de: 'Ball',          emoji: '⚽' },
-      { en: 'player',   de: 'Spieler',       emoji: '🏃' },
-      { en: 'referee',  de: 'Schiedsrichter',emoji: '🧑‍⚖️' },
-      { en: 'team',     de: 'Mannschaft',    emoji: '👥' },
-      { en: 'coach',    de: 'Trainer',       emoji: '🧑‍🏫' },
+      { en: 'player',   de: 'Spieler',       icon: 'player' },
+      { en: 'referee',  de: 'Schiedsrichter',icon: 'referee' },
+      { en: 'team',     de: 'Mannschaft',    icon: 'team' },
+      { en: 'coach',    de: 'Trainer',       icon: 'coach' },
       { en: 'stadium',  de: 'Stadion',       emoji: '🏟️' },
-      { en: 'penalty',  de: 'Elfmeter',      emoji: '🎯' },
+      { en: 'penalty',  de: 'Elfmeter',      icon: 'penalty' },
       { en: 'offside',  de: 'Abseits',       emoji: '🚩' },
       { en: 'champion', de: 'Meister',       emoji: '🏆' },
     ],
@@ -1045,12 +1956,12 @@ const WORLDS = [
     emoji: '🍴',
     color: '#55efc4',
     words: [
-      { en: 'fork',     de: 'Gabel',       emoji: '🍴' },
+      { en: 'fork',     de: 'Gabel',       icon: 'fork' },
       { en: 'knife',    de: 'Messer',      emoji: '🔪' },
       { en: 'spoon',    de: 'Löffel',      emoji: '🥄' },
-      { en: 'plate',    de: 'Teller',      emoji: '🍽️' },
-      { en: 'cup',      de: 'Tasse',       emoji: '☕' },
-      { en: 'glass',    de: 'Glas',        emoji: '🥃' },
+      { en: 'plate',    de: 'Teller',      icon: 'plate' },
+      { en: 'cup',      de: 'Tasse',       icon: 'cup' },
+      { en: 'glass',    de: 'Glas',        icon: 'glass' },
       { en: 'key',      de: 'Schlüssel',   emoji: '🔑' },
       { en: 'umbrella', de: 'Regenschirm', emoji: '☔' },
       { en: 'clock',    de: 'Uhr',         emoji: '🕐' },
@@ -1066,12 +1977,12 @@ const WORLDS = [
     words: [
       { en: 'trousers', de: 'Hose',        emoji: '👖' },
       { en: 'shirt',    de: 'Hemd',        emoji: '👔' },
-      { en: 'sweater',  de: 'Pullover',    emoji: '🧶' },
+      { en: 'sweater',  de: 'Pullover',    icon: 'sweater' },
       { en: 'shoes',    de: 'Schuhe',      emoji: '👟' },
-      { en: 'jacket',   de: 'Jacke',       emoji: '🧥' },
+      { en: 'jacket',   de: 'Jacke',       icon: 'jacket' },
       { en: 'dress',    de: 'Kleid',       emoji: '👗' },
       { en: 'socks',    de: 'Socken',      emoji: '🧦' },
-      { en: 'hat',      de: 'Mütze',       emoji: '🧢' },
+      { en: 'hat',      de: 'Mütze',       icon: 'beanie' },
       { en: 'scarf',    de: 'Schal',       emoji: '🧣' },
       { en: 'gloves',   de: 'Handschuhe',  emoji: '🧤' },
     ],
@@ -1087,12 +1998,12 @@ const WORLDS = [
       { en: 'mouth',    de: 'Mund',     emoji: '👄' },
       { en: 'ear',      de: 'Ohr',      emoji: '👂' },
       { en: 'eye',      de: 'Auge',     emoji: '👁️' },
-      { en: 'hair',     de: 'Haare',    emoji: '💇' },
+      { en: 'hair',     de: 'Haare',    icon: 'hair' },
       { en: 'hand',     de: 'Hand',     emoji: '✋' },
       { en: 'foot',     de: 'Fuss',     emoji: '🦶' },
-      { en: 'shoulder', de: 'Schulter', emoji: '💪' },
-      { en: 'knee',     de: 'Knie',     emoji: '🦵' },
-      { en: 'back',     de: 'Rücken',   emoji: '🚶' },
+      { en: 'shoulder', de: 'Schulter', icon: 'shoulder' },
+      { en: 'knee',     de: 'Knie',     icon: 'knee' },
+      { en: 'back',     de: 'Rücken',   icon: 'back' },
     ],
   },
   {
@@ -1102,15 +2013,15 @@ const WORLDS = [
     emoji: '🥤',
     color: '#0984e3',
     words: [
-      { en: 'water',             de: 'Wasser',            emoji: '💧' },
+      { en: 'water',             de: 'Wasser',            icon: 'water' },
       { en: 'juice',             de: 'Saft',              emoji: '🧃' },
       { en: 'coffee',            de: 'Kaffee',            emoji: '☕' },
-      { en: 'orange juice',      de: 'Orangensaft',       emoji: '🍊' },
-      { en: 'strawberry juice',  de: 'Erdbeersaft',       emoji: '🍓' },
+      { en: 'orange juice',      de: 'Orangensaft',       icon: 'orangejuice' },
+      { en: 'strawberry juice',  de: 'Erdbeersaft',       icon: 'strawberryjuice' },
       { en: 'tea',               de: 'Tee',               emoji: '🍵' },
       { en: 'milk',              de: 'Milch',             emoji: '🥛' },
-      { en: 'lemonade',          de: 'Limonade',          emoji: '🍋' },
-      { en: 'hot chocolate',     de: 'Heisse Schokolade', emoji: '🍫' },
+      { en: 'lemonade',          de: 'Limonade',          icon: 'lemonade' },
+      { en: 'hot chocolate',     de: 'Heisse Schokolade', icon: 'hotchocolate' },
       { en: 'smoothie',          de: 'Smoothie',          emoji: '🥤' },
     ],
   },
@@ -1127,10 +2038,10 @@ const WORLDS = [
       { en: 'cookie',      de: 'Keks',        emoji: '🍪' },
       { en: 'candy',       de: 'Bonbon',      emoji: '🍬' },
       { en: 'lollipop',    de: 'Lolli',       emoji: '🍭' },
-      { en: 'gummy bears', de: 'Gummibären',  emoji: '🐻' },
+      { en: 'gummy bears', de: 'Gummibären',  icon: 'gummybears' },
       { en: 'waffle',      de: 'Waffel',      emoji: '🧇' },
       { en: 'pudding',     de: 'Pudding',     emoji: '🍮' },
-      { en: 'brownie',     de: 'Brownie',     emoji: '🟫' },
+      { en: 'brownie',     de: 'Brownie',     icon: 'brownie' },
     ],
   },
   {
@@ -1140,16 +2051,16 @@ const WORLDS = [
     emoji: '📅',
     color: '#feca57',
     words: [
-      { en: 'Monday',    de: 'Montag',     emoji: '1️⃣' },
-      { en: 'Tuesday',   de: 'Dienstag',   emoji: '2️⃣' },
-      { en: 'Wednesday', de: 'Mittwoch',   emoji: '3️⃣' },
-      { en: 'Thursday',  de: 'Donnerstag', emoji: '4️⃣' },
-      { en: 'Friday',    de: 'Freitag',    emoji: '5️⃣' },
-      { en: 'Saturday',  de: 'Samstag',    emoji: '6️⃣' },
-      { en: 'Sunday',    de: 'Sonntag',    emoji: '7️⃣' },
-      { en: 'today',     de: 'Heute',      emoji: '📅' },
-      { en: 'tomorrow',  de: 'Morgen',     emoji: '➡️' },
-      { en: 'yesterday', de: 'Gestern',    emoji: '⬅️' },
+      { en: 'Monday',    de: 'Montag',     icon: 'monday' },
+      { en: 'Tuesday',   de: 'Dienstag',   icon: 'tuesday' },
+      { en: 'Wednesday', de: 'Mittwoch',   icon: 'wednesday' },
+      { en: 'Thursday',  de: 'Donnerstag', icon: 'thursday' },
+      { en: 'Friday',    de: 'Freitag',    icon: 'friday' },
+      { en: 'Saturday',  de: 'Samstag',    icon: 'saturday' },
+      { en: 'Sunday',    de: 'Sonntag',    icon: 'sunday' },
+      { en: 'today',     de: 'Heute',      icon: 'today' },
+      { en: 'tomorrow',  de: 'Morgen',     icon: 'tomorrow' },
+      { en: 'yesterday', de: 'Gestern',    icon: 'yesterday' },
     ],
   },
   {
@@ -1165,10 +2076,10 @@ const WORLDS = [
       { en: 'mountain',  de: 'Berg',      emoji: '⛰️' },
       { en: 'hotel',     de: 'Hotel',     emoji: '🏨' },
       { en: 'suitcase',  de: 'Koffer',    emoji: '🧳' },
-      { en: 'passport',  de: 'Pass',      emoji: '🛂' },
+      { en: 'passport',  de: 'Pass',      icon: 'passport' },
       { en: 'airplane',  de: 'Flugzeug',  emoji: '✈️' },
       { en: 'map',       de: 'Karte',     emoji: '🗺️' },
-      { en: 'souvenir',  de: 'Souvenir',  emoji: '🎁' },
+      { en: 'souvenir',  de: 'Souvenir',  icon: 'souvenir' },
     ],
   },
   {
@@ -1230,14 +2141,14 @@ const WORLDS = [
     words: [
       { en: 'notebook',    de: 'Heft',       emoji: '📓' },
       { en: 'pencil',      de: 'Bleistift',  emoji: '✏️' },
-      { en: 'calculator',  de: 'Rechner',    emoji: '🧮' },
+      { en: 'calculator',  de: 'Rechner',    icon: 'calculator' },
       { en: 'map',         de: 'Karte',      emoji: '🗺️' },
-      { en: 'globe',       de: 'Globus',     emoji: '🌐' },
-      { en: 'compass',     de: 'Zirkel',     emoji: '🧭' },
-      { en: 'highlighter', de: 'Textmarker', emoji: '🖍️' },
+      { en: 'globe',       de: 'Globus',     icon: 'globe' },
+      { en: 'compass',     de: 'Zirkel',     icon: 'compass' },
+      { en: 'highlighter', de: 'Textmarker', icon: 'highlighter' },
       { en: 'folder',      de: 'Mappe',      emoji: '📁' },
-      { en: 'stapler',     de: 'Tacker',     emoji: '📎' },
-      { en: 'dictionary',  de: 'Wörterbuch', emoji: '📕' },
+      { en: 'stapler',     de: 'Tacker',     icon: 'stapler' },
+      { en: 'dictionary',  de: 'Wörterbuch', icon: 'dictionary' },
     ],
   },
   {
@@ -1246,29 +2157,29 @@ const WORLDS = [
     words: [
       { en: 'window',   de: 'Fenster',    emoji: '🪟' },
       { en: 'door',     de: 'Tür',        emoji: '🚪' },
-      { en: 'stairs',   de: 'Treppe',     emoji: '🪜' },
-      { en: 'ceiling',  de: 'Decke',      emoji: '🔝' },
-      { en: 'floor',    de: 'Boden',      emoji: '⬇️' },
+      { en: 'stairs',   de: 'Treppe',     icon: 'stairs' },
+      { en: 'ceiling',  de: 'Decke',      icon: 'ceiling' },
+      { en: 'floor',    de: 'Boden',      icon: 'floor' },
       { en: 'wall',     de: 'Wand',       emoji: '🧱' },
-      { en: 'kitchen',  de: 'Küche',      emoji: '🍳' },
-      { en: 'bathroom', de: 'Badezimmer', emoji: '🚿' },
-      { en: 'garage',   de: 'Garage',     emoji: '🏚️' },
-      { en: 'garden',   de: 'Garten',     emoji: '🌳' },
+      { en: 'kitchen',  de: 'Küche',      icon: 'kitchen' },
+      { en: 'bathroom', de: 'Badezimmer', emoji: '🛁' },
+      { en: 'garage',   de: 'Garage',     icon: 'garage' },
+      { en: 'garden',   de: 'Garten',     icon: 'garden' },
     ],
   },
   {
     id: 'soccer_e2', level: 2,
     name: 'Soccer II', nameDe: 'Fussball II', emoji: '⚽', color: '#74b9ff',
     words: [
-      { en: 'goalkeeper', de: 'Torwart',           emoji: '🧤' },
-      { en: 'defender',   de: 'Verteidiger',       emoji: '🛡️' },
-      { en: 'midfielder', de: 'Mittelfeldspieler', emoji: '⚽' },
-      { en: 'striker',    de: 'Stürmer',           emoji: '🎯' },
-      { en: 'corner',     de: 'Ecke',              emoji: '📐' },
-      { en: 'free kick',  de: 'Freistoss',         emoji: '🦵' },
-      { en: 'header',     de: 'Kopfball',          emoji: '🤕' },
-      { en: 'tackle',     de: 'Tackling',          emoji: '💥' },
-      { en: 'formation',  de: 'Formation',         emoji: '📋' },
+      { en: 'goalkeeper', de: 'Torwart',           icon: 'goalkeeper' },
+      { en: 'defender',   de: 'Verteidiger',       icon: 'defender' },
+      { en: 'midfielder', de: 'Mittelfeldspieler', icon: 'midfielder' },
+      { en: 'striker',    de: 'Stürmer',           icon: 'striker' },
+      { en: 'corner',     de: 'Ecke',              icon: 'corner' },
+      { en: 'free kick',  de: 'Freistoss',         icon: 'freekick' },
+      { en: 'header',     de: 'Kopfball',          icon: 'header' },
+      { en: 'tackle',     de: 'Tackling',          icon: 'tackle' },
+      { en: 'formation',  de: 'Formation',         icon: 'formation' },
       { en: 'trophy',     de: 'Pokal',             emoji: '🏆' },
     ],
   },
@@ -1276,29 +2187,29 @@ const WORLDS = [
     id: 'sports_e2', level: 2,
     name: 'Sports II', nameDe: 'Sport II', emoji: '🏅', color: '#ff9ff3',
     words: [
-      { en: 'training',    de: 'Training',         emoji: '💪' },
+      { en: 'training',    de: 'Training',         emoji: '🏋️' },
       { en: 'medal',       de: 'Medaille',         emoji: '🥇' },
-      { en: 'record',      de: 'Rekord',           emoji: '📊' },
-      { en: 'tournament',  de: 'Turnier',          emoji: '🏆' },
+      { en: 'record',      de: 'Rekord',           icon: 'record' },
+      { en: 'tournament',  de: 'Turnier',          icon: 'tournament' },
       { en: 'athlete',     de: 'Athlet',           emoji: '🏃' },
-      { en: 'competition', de: 'Wettkampf',        emoji: '⚔️' },
-      { en: 'strength',    de: 'Stärke',           emoji: '🦾' },
-      { en: 'speed',       de: 'Geschwindigkeit',  emoji: '⚡' },
-      { en: 'team',        de: 'Team',             emoji: '👥' },
-      { en: 'victory',     de: 'Sieg',             emoji: '🎉' },
+      { en: 'competition', de: 'Wettkampf',        icon: 'competition' },
+      { en: 'strength',    de: 'Stärke',           emoji: '💪' },
+      { en: 'speed',       de: 'Geschwindigkeit',  icon: 'speed' },
+      { en: 'team',        de: 'Team',             icon: 'team' },
+      { en: 'victory',     de: 'Sieg',             icon: 'victory' },
     ],
   },
   {
     id: 'objects_e2', level: 2,
     name: 'Objects II', nameDe: 'Gegenstände II', emoji: '🍴', color: '#55efc4',
     words: [
-      { en: 'bottle', de: 'Flasche',  emoji: '🍼' },
+      { en: 'bottle', de: 'Flasche',  icon: 'bottle' },
       { en: 'bag',    de: 'Tasche',   emoji: '👜' },
       { en: 'box',    de: 'Schachtel',emoji: '📦' },
       { en: 'basket', de: 'Korb',     emoji: '🧺' },
       { en: 'rope',   de: 'Seil',     emoji: '🪢' },
-      { en: 'nail',   de: 'Nagel',    emoji: '🔩' },
-      { en: 'brush',  de: 'Bürste',   emoji: '🪥' },
+      { en: 'nail',   de: 'Nagel',    icon: 'nail' },
+      { en: 'brush',  de: 'Bürste',   icon: 'hairbrush' },
       { en: 'mirror', de: 'Spiegel',  emoji: '🪞' },
       { en: 'ladder', de: 'Leiter',   emoji: '🪜' },
       { en: 'bucket', de: 'Eimer',    emoji: '🪣' },
@@ -1309,15 +2220,15 @@ const WORLDS = [
     name: 'Clothes II', nameDe: 'Kleidung II', emoji: '👕', color: '#fab1a0',
     words: [
       { en: 'boots',     de: 'Stiefel',     emoji: '🥾' },
-      { en: 'skirt',     de: 'Rock',        emoji: '👗' },
+      { en: 'skirt',     de: 'Rock',        icon: 'skirt' },
       { en: 'shorts',    de: 'Shorts',      emoji: '🩳' },
-      { en: 'tie',       de: 'Krawatte',    emoji: '👔' },
-      { en: 'belt',      de: 'Gürtel',      emoji: '🎗️' },
-      { en: 'pyjamas',   de: 'Pyjama',      emoji: '🌙' },
-      { en: 'raincoat',  de: 'Regenmantel', emoji: '🧥' },
-      { en: 'swimsuit',  de: 'Badeanzug',   emoji: '👙' },
+      { en: 'tie',       de: 'Krawatte',    icon: 'tie' },
+      { en: 'belt',      de: 'Gürtel',      icon: 'belt' },
+      { en: 'pyjamas',   de: 'Pyjama',      icon: 'pyjamas' },
+      { en: 'raincoat',  de: 'Regenmantel', icon: 'raincoat' },
+      { en: 'swimsuit',  de: 'Badeanzug',   emoji: '🩱' },
       { en: 'cap',       de: 'Kappe',       emoji: '🧢' },
-      { en: 'uniform',   de: 'Uniform',     emoji: '🥋' },
+      { en: 'uniform',   de: 'Uniform',     icon: 'uniform' },
     ],
   },
   {
@@ -1326,13 +2237,13 @@ const WORLDS = [
     words: [
       { en: 'thumb',    de: 'Daumen',  emoji: '👍' },
       { en: 'finger',   de: 'Finger',  emoji: '👆' },
-      { en: 'neck',     de: 'Hals',    emoji: '🦒' },
-      { en: 'chin',     de: 'Kinn',    emoji: '👶' },
-      { en: 'forehead', de: 'Stirn',   emoji: '🤔' },
-      { en: 'chest',    de: 'Brust',   emoji: '🫁' },
-      { en: 'stomach',  de: 'Bauch',   emoji: '🫃' },
-      { en: 'ankle',    de: 'Knöchel', emoji: '🦶' },
-      { en: 'elbow',    de: 'Ellbogen',emoji: '💪' },
+      { en: 'neck',     de: 'Hals',    icon: 'neck' },
+      { en: 'chin',     de: 'Kinn',    icon: 'chin' },
+      { en: 'forehead', de: 'Stirn',   icon: 'forehead' },
+      { en: 'chest',    de: 'Brust',   icon: 'chest' },
+      { en: 'stomach',  de: 'Bauch',   icon: 'stomach' },
+      { en: 'ankle',    de: 'Knöchel', icon: 'ankle' },
+      { en: 'elbow',    de: 'Ellbogen',icon: 'elbow' },
       { en: 'lip',      de: 'Lippe',   emoji: '💋' },
     ],
   },
@@ -1340,32 +2251,32 @@ const WORLDS = [
     id: 'drinks_e2', level: 2,
     name: 'Drinks II', nameDe: 'Getränke II', emoji: '🥤', color: '#0984e3',
     words: [
-      { en: 'milkshake',       de: 'Milchshake',     emoji: '🥤' },
-      { en: 'coconut water',   de: 'Kokoswasser',    emoji: '🥥' },
-      { en: 'iced tea',        de: 'Eistee',         emoji: '🧊' },
-      { en: 'sparkling water', de: 'Mineralwasser',  emoji: '💦' },
-      { en: 'apple juice',     de: 'Apfelsaft',      emoji: '🍎' },
-      { en: 'grape juice',     de: 'Traubensaft',    emoji: '🍇' },
-      { en: 'energy drink',    de: 'Energydrink',    emoji: '⚡' },
-      { en: 'cider',           de: 'Apfelwein',      emoji: '🍺' },
-      { en: 'ginger ale',      de: 'Ingwerlimonade', emoji: '🫚' },
-      { en: 'herbal tea',      de: 'Kräutertee',     emoji: '🌿' },
+      { en: 'milkshake',       de: 'Milchshake',     icon: 'milkshake' },
+      { en: 'coconut water',   de: 'Kokoswasser',    icon: 'coconutwater' },
+      { en: 'iced tea',        de: 'Eistee',         icon: 'icedtea' },
+      { en: 'sparkling water', de: 'Mineralwasser',  icon: 'sparklingwater' },
+      { en: 'apple juice',     de: 'Apfelsaft',      icon: 'applejuice' },
+      { en: 'grape juice',     de: 'Traubensaft',    icon: 'grapejuice' },
+      { en: 'energy drink',    de: 'Energydrink',    icon: 'energydrink' },
+      { en: 'cider',           de: 'Apfelwein',      icon: 'cider' },
+      { en: 'ginger ale',      de: 'Ingwerlimonade', icon: 'gingerale' },
+      { en: 'herbal tea',      de: 'Kräutertee',     icon: 'herbaltea' },
     ],
   },
   {
     id: 'sweets_e2', level: 2,
     name: 'Sweets II', nameDe: 'Süssigkeiten II', emoji: '🍬', color: '#fd79a8',
     words: [
-      { en: 'muffin',       de: 'Muffin',         emoji: '🧁' },
+      { en: 'muffin',       de: 'Muffin',         icon: 'muffin' },
       { en: 'donut',        de: 'Donut',          emoji: '🍩' },
-      { en: 'marshmallow',  de: 'Marshmallow',    emoji: '☁️' },
-      { en: 'toffee',       de: 'Toffee',         emoji: '🍯' },
-      { en: 'caramel',      de: 'Karamel',        emoji: '🟤' },
-      { en: 'cheesecake',   de: 'Käsekuchen',     emoji: '🍰' },
-      { en: 'cotton candy', de: 'Zuckerwatte',    emoji: '🌸' },
-      { en: 'fudge',        de: 'Fondant',        emoji: '🟫' },
-      { en: 'shortbread',   de: 'Mürbeteigkeks',  emoji: '🍪' },
-      { en: 'meringue',     de: 'Baiser',         emoji: '🤍' },
+      { en: 'marshmallow',  de: 'Marshmallow',    icon: 'marshmallow' },
+      { en: 'toffee',       de: 'Toffee',         icon: 'toffee' },
+      { en: 'caramel',      de: 'Karamel',        icon: 'caramel' },
+      { en: 'cheesecake',   de: 'Käsekuchen',     icon: 'cheesecake' },
+      { en: 'cotton candy', de: 'Zuckerwatte',    icon: 'cottoncandy' },
+      { en: 'fudge',        de: 'Fondant',        icon: 'fudge' },
+      { en: 'shortbread',   de: 'Mürbeteigkeks',  icon: 'shortbread' },
+      { en: 'meringue',     de: 'Baiser',         icon: 'meringue' },
     ],
   },
   {
@@ -1373,14 +2284,14 @@ const WORLDS = [
     name: 'Days II', nameDe: 'Tage II', emoji: '📅', color: '#feca57',
     words: [
       { en: 'morning',   de: 'Morgen',     emoji: '🌅' },
-      { en: 'afternoon', de: 'Nachmittag', emoji: '🌤️' },
+      { en: 'afternoon', de: 'Nachmittag', icon: 'afternoon' },
       { en: 'evening',   de: 'Abend',      emoji: '🌆' },
       { en: 'night',     de: 'Nacht',      emoji: '🌙' },
-      { en: 'week',      de: 'Woche',      emoji: '📅' },
-      { en: 'month',     de: 'Monat',      emoji: '🗓️' },
-      { en: 'year',      de: 'Jahr',       emoji: '🎊' },
-      { en: 'holiday',   de: 'Feiertag',   emoji: '🎈' },
-      { en: 'weekend',   de: 'Wochenende', emoji: '🛌' },
+      { en: 'week',      de: 'Woche',      icon: 'week' },
+      { en: 'month',     de: 'Monat',      icon: 'month' },
+      { en: 'year',      de: 'Jahr',       icon: 'year' },
+      { en: 'holiday',   de: 'Feiertag',   icon: 'holiday' },
+      { en: 'weekend',   de: 'Wochenende', icon: 'weekend' },
       { en: 'birthday',  de: 'Geburtstag', emoji: '🎂' },
     ],
   },
@@ -1394,10 +2305,10 @@ const WORLDS = [
       { en: 'bicycle',   de: 'Fahrrad',   emoji: '🚲' },
       { en: 'ticket',    de: 'Ticket',    emoji: '🎫' },
       { en: 'station',   de: 'Bahnhof',   emoji: '🚉' },
-      { en: 'airport',   de: 'Flughafen', emoji: '🛫' },
+      { en: 'airport',   de: 'Flughafen', icon: 'airport' },
       { en: 'luggage',   de: 'Gepäck',    emoji: '🧳' },
       { en: 'camera',    de: 'Kamera',    emoji: '📷' },
-      { en: 'adventure', de: 'Abenteuer', emoji: '🗻' },
+      { en: 'adventure', de: 'Abenteuer', icon: 'adventure' },
     ],
   },
   {
@@ -1423,15 +2334,15 @@ const WORLDS = [
     name: 'Movement', nameDe: 'Bewegung', emoji: '🏃', color: '#ff7675',
     words: [
       { en: 'run',   de: 'rennen',    emoji: '🏃' },
-      { en: 'jump',  de: 'springen',  emoji: '🦘' },
+      { en: 'jump',  de: 'springen',  icon: 'jump' },
       { en: 'swim',  de: 'schwimmen', emoji: '🏊' },
       { en: 'fly',   de: 'fliegen',   emoji: '🕊️' },
       { en: 'climb', de: 'klettern',  emoji: '🧗' },
       { en: 'dance', de: 'tanzen',    emoji: '💃' },
       { en: 'walk',  de: 'gehen',     emoji: '🚶' },
-      { en: 'crawl', de: 'krabbeln',  emoji: '🐛' },
-      { en: 'roll',  de: 'rollen',    emoji: '🎲' },
-      { en: 'fall',  de: 'fallen',    emoji: '🍂' },
+      { en: 'crawl', de: 'krabbeln',  icon: 'crawl' },
+      { en: 'roll',  de: 'rollen',    icon: 'roll' },
+      { en: 'fall',  de: 'fallen',    icon: 'fall' },
     ],
   },
   {
@@ -1441,12 +2352,12 @@ const WORLDS = [
       { en: 'eat',     de: 'essen',     emoji: '🍴' },
       { en: 'drink',   de: 'trinken',   emoji: '🥤' },
       { en: 'sleep',   de: 'schlafen',  emoji: '😴' },
-      { en: 'wash',    de: 'waschen',   emoji: '🧼' },
+      { en: 'wash',    de: 'waschen',   icon: 'wash' },
       { en: 'cook',    de: 'kochen',    emoji: '🍳' },
       { en: 'clean',   de: 'putzen',    emoji: '🧹' },
       { en: 'buy',     de: 'kaufen',    emoji: '🛒' },
       { en: 'wake up', de: 'aufwachen', emoji: '⏰' },
-      { en: 'dress',   de: 'anziehen',  emoji: '👕' },
+      { en: 'dress',   de: 'anziehen',  icon: 'getdressed' },
       { en: 'brush',   de: 'bürsten',   emoji: '🪥' },
     ],
   },
@@ -1457,7 +2368,7 @@ const WORLDS = [
       { en: 'read',    de: 'lesen',         emoji: '📖' },
       { en: 'write',   de: 'schreiben',     emoji: '✍️' },
       { en: 'learn',   de: 'lernen',        emoji: '🧠' },
-      { en: 'draw',    de: 'zeichnen',      emoji: '🎨' },
+      { en: 'draw',    de: 'zeichnen',      icon: 'draw' },
       { en: 'count',   de: 'zählen',        emoji: '🔢' },
       { en: 'listen',  de: 'zuhören',       emoji: '👂' },
       { en: 'ask',     de: 'fragen',        emoji: '❓' },
@@ -1486,15 +2397,15 @@ const WORLDS = [
     id: 'sport_verbs_e3', level: 3, isVerbs: true,
     name: 'Sport Verbs', nameDe: 'Sport-Verben', emoji: '⚽', color: '#74b9ff',
     words: [
-      { en: 'kick',   de: 'kicken',       emoji: '🦵' },
+      { en: 'kick',   de: 'kicken',       icon: 'kick' },
       { en: 'throw',  de: 'werfen',       emoji: '🤾' },
-      { en: 'catch',  de: 'fangen',       emoji: '🥎' },
-      { en: 'score',  de: 'treffen',      emoji: '🥅' },
+      { en: 'catch',  de: 'fangen',       icon: 'catch' },
+      { en: 'score',  de: 'treffen',      icon: 'score' },
       { en: 'train',  de: 'trainieren',   emoji: '🏋️' },
       { en: 'win',    de: 'gewinnen',     emoji: '🏆' },
       { en: 'lose',   de: 'verlieren',    emoji: '😞' },
       { en: 'race',   de: 'wettkämpfen',  emoji: '🏁' },
-      { en: 'tackle', de: 'angehen',      emoji: '🤼' },
+      { en: 'tackle', de: 'angehen',      icon: 'tackle' },
       { en: 'cheer',  de: 'anfeuern',     emoji: '📣' },
     ],
   },
@@ -1507,11 +2418,11 @@ const WORLDS = [
       { en: 'paint',   de: 'anstreichen',emoji: '🖌️' },
       { en: 'cut',     de: 'schneiden',  emoji: '✂️' },
       { en: 'measure', de: 'messen',     emoji: '📏' },
-      { en: 'drill',   de: 'bohren',     emoji: '🪛' },
+      { en: 'drill',   de: 'bohren',     icon: 'drill' },
       { en: 'hammer',  de: 'hämmern',    emoji: '🔨' },
       { en: 'saw',     de: 'sägen',      emoji: '🪚' },
-      { en: 'glue',    de: 'kleben',     emoji: '🧴' },
-      { en: 'lift',    de: 'heben',      emoji: '🏋️‍♀️' },
+      { en: 'glue',    de: 'kleben',     icon: 'glue' },
+      { en: 'lift',    de: 'heben',      icon: 'lift' },
     ],
   },
 ];
@@ -1897,6 +2808,16 @@ function el(tag, attrs = {}, children = []) {
   return node;
 }
 
+// Liefert das Bild eines Wortes: eigenes SVG (falls vorhanden) oder Emoji
+function wordVisual(word) {
+  const svg = word.icon && ICONS[word.icon];
+  if (!svg) return document.createTextNode(word.emoji || '');
+  const span = document.createElement('span');
+  span.className = 'word-icon';
+  span.innerHTML = svg;
+  return span;
+}
+
 /* =========================================================
    Router
    ========================================================= */
@@ -1983,6 +2904,10 @@ function renderHome() {
   if (homeTab === 'worlds')   wrap.appendChild(renderWorldsTab());
   else if (homeTab === 'badges') wrap.appendChild(renderBadgesTab());
   else                        wrap.appendChild(renderProgressTab());
+
+  const footer = el('div', { class: 'home-footer' });
+  footer.appendChild(el('button', { class: 'reset-link', onclick: confirmReset }, '🔄 Spielstand zurücksetzen'));
+  wrap.appendChild(footer);
 
   return wrap;
 }
@@ -2252,7 +3177,7 @@ function renderProgressTab() {
   filtered.forEach(w => {
     w.words.forEach(word => {
       const card = el('div', { class: 'vocab-card' });
-      card.appendChild(el('div', { class: 'v-emoji' }, word.emoji));
+      card.appendChild(el('div', { class: 'v-emoji' }, wordVisual(word)));
       card.appendChild(el('div', { class: 'v-en' }, word.en));
       card.appendChild(el('div', { class: 'v-de' }, word.de));
       card.addEventListener('click', () => speak(word.en));
@@ -2319,7 +3244,7 @@ function renderWorld(worldIndex) {
     () => route.go('learn', { worldIndex })));
   modes.appendChild(modeCard('🎯', 'Match it', 'Wörter & Bilder verbinden', sm,
     () => route.go('match', { worldIndex })));
-  modes.appendChild(modeCard('❓', 'Quiz it', '10 Fragen beantworten', sq,
+  modes.appendChild(modeCard('❓', 'Quiz it', w.isVerbs ? 'Deutsch → Englisch übersetzen' : '10 Fragen beantworten', sq,
     () => route.go('quiz', { worldIndex })));
   wrap.appendChild(modes);
 
@@ -2393,10 +3318,10 @@ function renderLearn(worldIndex) {
     const word = w.words[index];
     front.innerHTML = '';
     back2.innerHTML = '';
-    front.appendChild(el('div', { class: 'flash-emoji' }, word.emoji));
+    front.appendChild(el('div', { class: 'flash-emoji' }, wordVisual(word)));
     front.appendChild(el('div', { class: 'flash-word' }, word.en));
     front.appendChild(el('div', { class: 'flash-hint' }, 'Tippe zum Umdrehen'));
-    back2.appendChild(el('div', { class: 'flash-emoji' }, word.emoji));
+    back2.appendChild(el('div', { class: 'flash-emoji' }, wordVisual(word)));
     back2.appendChild(el('div', { class: 'flash-translation' }, word.de));
     back2.appendChild(el('div', { class: 'flash-hint' }, '↩ Zurück zur Vorderseite'));
 
@@ -2478,7 +3403,7 @@ function renderMatch(worldIndex) {
     });
 
     targets.forEach(word => {
-      const item = el('div', { class: 'match-item target', dataset: { en: word.en } }, word.emoji);
+      const item = el('div', { class: 'match-item target', dataset: { en: word.en } }, wordVisual(word));
       item.dataset.targetEn = word.en;
       targetList.appendChild(item);
     });
@@ -2560,6 +3485,7 @@ function renderMatch(worldIndex) {
             target.style.outline = '3px solid var(--c-success)';
             roundMatches++;
             totalMatches++;
+            updateStatus();
             speak(en);
             if (roundMatches === rounds[roundIndex].length) {
               setTimeout(() => {
@@ -2618,8 +3544,59 @@ function renderMatch(worldIndex) {
 /* =========================================================
    Quiz It
    ========================================================= */
+/* =========================================================
+   Fehler-Feedback (gemeinsam für Quiz it + Masterquiz)
+   reverse = true: Frage auf Deutsch, Antworten auf Englisch (Verb-Welten)
+   ========================================================= */
+function showQuizMistake(optNodes, chosenNode, chosen, word, reverse) {
+  const label = x => reverse ? x.en : x.de;
+  chosenNode.classList.add('wrong');
+  chosenNode.textContent = `✗ ${label(chosen)}`;
+  optNodes.forEach(n => {
+    if (n.dataset.en === word.en) {
+      n.classList.add('correct');
+      n.textContent = `✓ ${label(word)}`;
+    }
+  });
+}
+
+function renderMistakeFeedback(word, chosen, { reverse = false, isLast = false, onNext }) {
+  const shown = reverse ? word.de : word.en;
+  const answer = reverse ? word.en : word.de;
+  const chosenLabel = reverse ? chosen.en : chosen.de;
+  const chosenMeaning = reverse ? chosen.de : chosen.en;
+
+  const panel = el('div', { class: 'quiz-feedback' });
+  panel.appendChild(el('div', { class: 'fb-title' }, '❌ Nicht ganz!'));
+  panel.appendChild(el('div', { class: 'fb-main' }, [
+    wordVisual(word),
+    ' ',
+    el('span', { class: 'fb-q' }, shown),
+    reverse ? ' heisst auf Englisch ' : ' heisst ',
+    el('span', { class: 'fb-a' }, answer),
+  ]));
+  panel.appendChild(el('div', { class: 'fb-sub' }, [
+    'Du hast ',
+    el('b', {}, `„${chosenLabel}"`),
+    ' gewählt – das heisst ',
+    wordVisual(chosen),
+    ` ${chosenMeaning}.`,
+  ]));
+
+  const actions = el('div', { class: 'fb-actions' });
+  const sayBtn = el('button', { class: 'speech-btn' }, `🔊 ${word.en}`);
+  sayBtn.addEventListener('click', () => speak(word.en));
+  actions.appendChild(sayBtn);
+  actions.appendChild(el('button', { class: 'btn accent', onclick: onNext }, isLast ? 'Zum Ergebnis →' : 'Weiter →'));
+  panel.appendChild(actions);
+  return panel;
+}
+
 function renderQuiz(worldIndex) {
   const w = WORLDS[worldIndex];
+  // Verb-Welten: deutsches Verb zeigen, englisches auswählen
+  const reverse = !!w.isVerbs;
+  const label = x => reverse ? x.en : x.de;
   const wrap = el('div');
   wrap.appendChild(el('button', { class: 'back-btn', onclick: () => route.go('world', { worldIndex }) }, '← Zurück'));
   wrap.appendChild(el('h1', { class: 'screen-title', style: 'margin-top:16px' }, '❓ Quiz it'));
@@ -2639,15 +3616,20 @@ function renderQuiz(worldIndex) {
     progress.appendChild(el('div', { class: 'quiz-progress-fill', style: `width:${(qIndex / questions.length) * 100}%` }));
     board.appendChild(progress);
 
-    board.appendChild(el('div', { class: 'quiz-meta' }, `Frage ${qIndex + 1} von ${questions.length}  ·  ${errors} Fehler`));
+    const meta = el('div', { class: 'quiz-meta' }, `Frage ${qIndex + 1} von ${questions.length}  ·  ${errors} Fehler`);
+    board.appendChild(meta);
 
     const word = questions[qIndex];
     const card = el('div', { class: 'quiz-card' });
-    card.appendChild(el('div', { class: 'quiz-emoji' }, word.emoji));
-    card.appendChild(el('div', { class: 'quiz-word' }, word.en));
-    const speechBtn = el('button', { class: 'speech-btn', style: 'margin-top:14px' }, ['🔊', ' Aussprache']);
-    speechBtn.addEventListener('click', () => speak(word.en));
-    card.appendChild(speechBtn);
+    card.appendChild(el('div', { class: 'quiz-emoji' }, wordVisual(word)));
+    if (reverse) card.appendChild(el('div', { class: 'quiz-prompt' }, 'Wie heisst das auf Englisch?'));
+    card.appendChild(el('div', { class: 'quiz-word' }, reverse ? word.de : word.en));
+    // Im umgekehrten Modus würde die Aussprache die Lösung verraten
+    if (!reverse) {
+      const speechBtn = el('button', { class: 'speech-btn', style: 'margin-top:14px' }, ['🔊', ' Aussprache']);
+      speechBtn.addEventListener('click', () => speak(word.en));
+      card.appendChild(speechBtn);
+    }
     board.appendChild(card);
 
     // build 4 options: 1 correct + 3 distractors
@@ -2655,27 +3637,42 @@ function renderQuiz(worldIndex) {
     const distractors = shuffle(others).slice(0, 3);
     const options = shuffle([word, ...distractors]);
 
+    const goNext = () => {
+      qIndex++;
+      locked = false;
+      if (qIndex >= questions.length) finishQuiz();
+      else render();
+    };
+
     const opts = el('div', { class: 'quiz-options' });
     options.forEach(opt => {
-      const node = el('button', { class: 'quiz-option' }, opt.de);
+      const node = el('button', { class: 'quiz-option', dataset: { en: opt.en } }, label(opt));
       node.addEventListener('click', () => {
         if (locked) return;
-        const isCorrect = opt.en === word.en;
-        if (isCorrect) {
+        locked = true;
+        const optNodes = opts.querySelectorAll('.quiz-option');
+        optNodes.forEach(n => n.classList.add('disabled'));
+
+        if (opt.en === word.en) {
           node.classList.add('correct');
-          locked = true;
-          opts.querySelectorAll('.quiz-option').forEach(n => n.classList.add('disabled'));
-          setTimeout(() => {
-            qIndex++;
-            locked = false;
-            if (qIndex >= questions.length) finishQuiz();
-            else render();
-          }, 700);
-        } else {
-          node.classList.add('wrong');
-          errors++;
-          setTimeout(() => node.classList.remove('wrong'), 600);
+          // Bei Verben das englische Wort zur Bestätigung vorlesen
+          if (reverse) speak(word.en);
+          setTimeout(goNext, reverse ? 1000 : 700);
+          return;
         }
+
+        // Falsch: gewählte Antwort rot markieren, richtige grün zeigen, Erklärung einblenden
+        errors++;
+        meta.textContent = `Frage ${qIndex + 1} von ${questions.length}  ·  ${errors} Fehler`;
+        showQuizMistake(optNodes, node, opt, word, reverse);
+
+        const panel = renderMistakeFeedback(word, opt, {
+          reverse,
+          isLast: qIndex === questions.length - 1,
+          onNext: goNext,
+        });
+        board.appendChild(panel);
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
       opts.appendChild(node);
     });
@@ -2881,12 +3878,13 @@ function renderMasterquiz(level) {
     progress.appendChild(el('div', { class: 'quiz-progress-fill', style: `width:${(qIndex / questions.length) * 100}%` }));
     board.appendChild(progress);
 
-    board.appendChild(el('div', { class: 'quiz-meta' },
-      `Frage ${qIndex + 1} von ${questions.length}  ·  ${correct} richtig`));
+    const meta = el('div', { class: 'quiz-meta' },
+      `Frage ${qIndex + 1} von ${questions.length}  ·  ${correct} richtig`);
+    board.appendChild(meta);
 
     const word = questions[qIndex];
     const card = el('div', { class: 'quiz-card' });
-    card.appendChild(el('div', { class: 'quiz-emoji' }, word.emoji));
+    card.appendChild(el('div', { class: 'quiz-emoji' }, wordVisual(word)));
     card.appendChild(el('div', { class: 'quiz-word' }, word.en));
     const speechBtn = el('button', { class: 'speech-btn', style: 'margin-top:14px' }, ['🔊', ' Aussprache']);
     speechBtn.addEventListener('click', () => speak(word.en));
@@ -2897,38 +3895,38 @@ function renderMasterquiz(level) {
     const distractors = shuffle(allWords.filter(x => x.en !== word.en)).slice(0, 3);
     const options = shuffle([word, ...distractors]);
 
+    const goNext = () => {
+      qIndex++;
+      locked = false;
+      if (qIndex >= questions.length) finish();
+      else renderQuestion();
+    };
+
     const opts = el('div', { class: 'quiz-options' });
     options.forEach(opt => {
-      const node = el('button', { class: 'quiz-option' }, opt.de);
+      const node = el('button', { class: 'quiz-option', dataset: { en: opt.en } }, opt.de);
       node.addEventListener('click', () => {
         if (locked) return;
-        const isCorrect = opt.en === word.en;
-        if (isCorrect) {
+        locked = true;
+        const optNodes = opts.querySelectorAll('.quiz-option');
+        optNodes.forEach(n => n.classList.add('disabled'));
+
+        if (opt.en === word.en) {
           node.classList.add('correct');
           correct++;
-          locked = true;
-          opts.querySelectorAll('.quiz-option').forEach(n => n.classList.add('disabled'));
-          setTimeout(() => {
-            qIndex++;
-            locked = false;
-            if (qIndex >= questions.length) finish();
-            else renderQuestion();
-          }, 600);
-        } else {
-          node.classList.add('wrong');
-          // Richtige Antwort anzeigen
-          opts.querySelectorAll('.quiz-option').forEach(n => {
-            if (n.textContent === word.de) n.classList.add('correct');
-          });
-          locked = true;
-          opts.querySelectorAll('.quiz-option').forEach(n => n.classList.add('disabled'));
-          setTimeout(() => {
-            qIndex++;
-            locked = false;
-            if (qIndex >= questions.length) finish();
-            else renderQuestion();
-          }, 1200);
+          setTimeout(goNext, 600);
+          return;
         }
+
+        // Falsch: Fehler und richtige Lösung zeigen, weiter erst per Klick
+        showQuizMistake(optNodes, node, opt, word, false);
+        const panel = renderMistakeFeedback(word, opt, {
+          reverse: false,
+          isLast: qIndex === questions.length - 1,
+          onNext: goNext,
+        });
+        board.appendChild(panel);
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
       opts.appendChild(node);
     });
@@ -3023,6 +4021,37 @@ function showLevelUpBanner(level) {
   banner.appendChild(btn);
   overlay.appendChild(banner);
   document.body.appendChild(overlay);
+}
+
+/* =========================================================
+   Spielstand zurücksetzen (mit finaler Bestätigung)
+   ========================================================= */
+function confirmReset() {
+  const overlay = el('div', { class: 'modal-overlay' });
+  const modal = el('div', { class: 'modal' });
+  modal.appendChild(el('div', { style: 'font-size:64px;margin-bottom:8px' }, '⚠️'));
+  modal.appendChild(el('h2', { class: 'danger-title' }, 'Spielstand zurücksetzen?'));
+  modal.appendChild(el('p', {},
+    'Alle Sterne, Abzeichen, Ebenen, Masterquiz-Rekorde und der Streak werden gelöscht. Das kann nicht rückgängig gemacht werden.'));
+
+  const close = () => overlay.remove();
+  const actions = el('div', { class: 'result-actions' });
+  const cancelBtn = el('button', { class: 'btn secondary', onclick: close }, 'Abbrechen');
+  const resetBtn = el('button', {
+    class: 'btn danger',
+    onclick: () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* Speicher nicht verfügbar */ }
+      location.reload();
+    },
+  }, 'Ja, alles löschen');
+  actions.appendChild(cancelBtn);
+  actions.appendChild(resetBtn);
+  modal.appendChild(actions);
+
+  overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+  cancelBtn.focus();
 }
 
 /* =========================================================
